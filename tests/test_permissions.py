@@ -75,7 +75,13 @@ def test_mcp001_reports_every_unrestricted_grant() -> None:
                 "mcp(*)",
                 'Permission "mcp(*)" grants unrestricted access (scope "*")',
             ),
-            finding_at(WILDCARD_CONFIG, MCP001, 4, "*", 'Permission "*" grants unrestricted access (scope "*")'),
+            finding_at(
+                WILDCARD_CONFIG,
+                MCP001,
+                4,
+                "*",
+                'Permission "*" grants unrestricted access (scope "*")',
+            ),
         ]
     )
 
@@ -96,8 +102,20 @@ def test_mcp001_reads_yaml() -> None:
     found = findings(permissions.wildcard_permissions, config(text, "yaml"))
     assert found == sorted(
         [
-            finding_at(text, MCP001, 3, "Bash(*)", 'Permission "Bash(*)" grants unrestricted access (scope "*")'),
-            finding_at(text, MCP001, 4, "Read(~/**)", 'Permission "Read(~/**)" grants unrestricted access (scope "~/**")'),
+            finding_at(
+                text,
+                MCP001,
+                3,
+                "Bash(*)",
+                'Permission "Bash(*)" grants unrestricted access (scope "*")',
+            ),
+            finding_at(
+                text,
+                MCP001,
+                4,
+                "Read(~/**)",
+                'Permission "Read(~/**)" grants unrestricted access (scope "~/**")',
+            ),
         ]
     )
 
@@ -107,7 +125,13 @@ def test_mcp001_reads_yaml() -> None:
 
 @pytest.mark.parametrize(
     ("name", "expected"),
-    [("write_file", True), ("Bash", True), ("editDocument", True), ("rm_tree", True), ("read_file", False)],
+    [
+        ("write_file", True),
+        ("Bash", True),
+        ("editDocument", True),
+        ("rm_tree", True),
+        ("read_file", False),
+    ],
 )
 def test_dangerous_tool_names(name: str, expected: bool) -> None:
     assert permissions.dangerous_tool(name) is expected
@@ -129,7 +153,13 @@ YOLO_CONFIG = """{
 }"""
 
 YOLO_EXPECTATIONS = [
-    finding_at(YOLO_CONFIG, MCP002, 2, "yolo", 'Autonomous execution enabled: "permissionMode" is set to "yolo"'),
+    finding_at(
+        YOLO_CONFIG,
+        MCP002,
+        2,
+        "yolo",
+        'Autonomous execution enabled: "permissionMode" is set to "yolo"',
+    ),
     finding_at(
         YOLO_CONFIG,
         MCP002,
@@ -158,7 +188,13 @@ YOLO_EXPECTATIONS = [
         "--dangerously",
         'Unrestricted execution flag "--dangerously-skip-permissions" in an MCP server command',
     ),
-    finding_at(YOLO_CONFIG, MCP002, 8, "true", '"autoApprove" turns off confirmation for every tool of "all"'),
+    finding_at(
+        YOLO_CONFIG,
+        MCP002,
+        8,
+        "true",
+        '"autoApprove" turns off confirmation for every tool of "all"',
+    ),
     finding_at(
         YOLO_CONFIG,
         MCP002,
@@ -173,7 +209,9 @@ YOLO_EXPECTATIONS = [
         "--yolo",
         'Unrestricted execution flag "--yolo" in an MCP server command',
     ),
-    finding_at(YOLO_CONFIG, MCP002, 12, "true", '"autoApprove" auto-approves shell/write tool "write_file"'),
+    finding_at(
+        YOLO_CONFIG, MCP002, 12, "true", '"autoApprove" auto-approves shell/write tool "write_file"'
+    ),
     finding_at(
         YOLO_CONFIG,
         MCP002,
@@ -185,12 +223,15 @@ YOLO_EXPECTATIONS = [
 
 
 def test_mcp002_reports_every_autonomous_execution_switch() -> None:
-    assert findings(permissions.autonomous_execution, config(YOLO_CONFIG)) == sorted(YOLO_EXPECTATIONS)
+    assert findings(permissions.autonomous_execution, config(YOLO_CONFIG)) == sorted(
+        YOLO_EXPECTATIONS
+    )
 
 
 APPROVED_CONFIG = """{
   "permissionMode": "default",
-  "permissions": {"defaultMode": "acceptEdits", "approvalPolicy": "on-request", "allow": ["Bash(npm test)"]},
+  "permissions": {"defaultMode": "acceptEdits", "approvalPolicy": "on-request",
+                  "allow": ["Bash(npm test)"]},
   "sandbox_mode": "workspace-write",
   "mcpServers": {"fs": {"command": "npx", "args": ["-y", "@scope/pkg@1.2.3"]}},
   "tools": {"read_file": {"autoApprove": true}},
@@ -206,8 +247,16 @@ def test_mcp002_reads_yaml() -> None:
     text = "mode: YOLO\nagent:\n  approvalPolicy: never\n"
     found = findings(permissions.autonomous_execution, config(text, "yaml"))
     assert found == [
-        finding_at(text, MCP002, 1, "YOLO", 'Autonomous execution enabled: "mode" is set to "YOLO"'),
-        finding_at(text, MCP002, 3, "never", 'Autonomous execution enabled: "approvalPolicy" is set to "never"'),
+        finding_at(
+            text, MCP002, 1, "YOLO", 'Autonomous execution enabled: "mode" is set to "YOLO"'
+        ),
+        finding_at(
+            text,
+            MCP002,
+            3,
+            "never",
+            'Autonomous execution enabled: "approvalPolicy" is set to "never"',
+        ),
     ]
 
 
@@ -256,7 +305,9 @@ def test_mcp002_reads_yaml() -> None:
         ("my.ssh/config", None),
     ],
 )
-def test_sensitive_path_flags_credential_system_and_home_locations(value: str, expected: str | None) -> None:
+def test_sensitive_path_flags_credential_system_and_home_locations(
+    value: str, expected: str | None
+) -> None:
     assert permissions.sensitive_path(value) == expected
 
 
@@ -283,7 +334,13 @@ def test_mcp003_reports_sensitive_paths_but_not_project_directories() -> None:
                 '/", "~/.ssh", "/home/me/Documents"',
                 'Sensitive host path "/" (filesystem root) is exposed to an MCP server',
             ),
-            finding_at(PATH_CONFIG, MCP003, 3, "~/.ssh", 'Sensitive host path "~/.ssh" is exposed to an MCP server'),
+            finding_at(
+                PATH_CONFIG,
+                MCP003,
+                3,
+                "~/.ssh",
+                'Sensitive host path "~/.ssh" is exposed to an MCP server',
+            ),
             finding_at(
                 PATH_CONFIG,
                 MCP003,

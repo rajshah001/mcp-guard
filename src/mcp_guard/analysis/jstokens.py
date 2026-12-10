@@ -6,8 +6,8 @@ literals) with positions, and drops comments. That is all the detectors need to
 match imports, calls and object-literal keys structurally.
 
 Template literals are single tokens; ``interp`` tells whether they contain
-``${...}``. Each ``)`` token records the identifier that preceded its matching
-``(`` (``head``), which lets the tokenizer tell ``if (a) /re/`` from ``(a + b) / 2``.
+``${...}``. Each ``)`` token records the token that preceded its matching ``(``
+(``head``), which lets the tokenizer tell ``if (a) /re/`` from ``(a + b) / 2``.
 """
 
 from __future__ import annotations
@@ -31,9 +31,16 @@ _MASTER = re.compile(
     rf"""
       (?P<dstr>"(?:\\.|[^"\\\n])*")
     | (?P<sstr>'(?:\\.|[^'\\\n])*')
-    | (?P<num>0[xX][0-9a-fA-F][0-9a-fA-F_]*n?|\d[\d_]*(?:\.\d[\d_]*)?(?:[eE][+-]?\d+)?n?|\.\d[\d_]*(?:[eE][+-]?\d+)?n?)
+    | (?P<num>
+        0[xX][0-9a-fA-F][0-9a-fA-F_]*n?
+        | \d[\d_]*(?:\.\d[\d_]*)?(?:[eE][+-]?\d+)?n?
+        | \.\d[\d_]*(?:[eE][+-]?\d+)?n?
+      )
     | (?P<ident>[{_IDENT_START}][{_IDENT_PART}]*)
-    | (?P<punct>=>|\.\.\.|===|!==|\*\*=|&&=|\|\|=|\?\?=|\?\.|\?\?|>>>|<<|>>|\*\*|&&|\|\||==|!=|<=|>=|\+=|-=|\*=|%=|&=|\|=|\^=|\+\+|--|[{{}}()\[\],;:.?<>=!+\-*/%&|^~@#])
+    | (?P<punct>
+        =>|\.\.\.|===|!==|\*\*=|&&=|\|\|=|\?\?=|\?\.|\?\?|>>>|<<|>>|\*\*|&&|\|\|
+        |==|!=|<=|>=|\+=|-=|\*=|%=|&=|\|=|\^=|\+\+|--|[{{}}()\[\],;:.?<>=!+\-*/%&|^~@#]
+      )
     """,
     re.VERBOSE | re.DOTALL,
 )
@@ -170,9 +177,8 @@ def _regex_allowed(tokens: list[Token]) -> bool:
     if prev.value == ")":
         # `if (a) /re/.test(a)` starts a regex; `(a + b) / 2` is division.
         return prev.head in _CONTROL_HEADS
-    if prev.value == "]" or prev.value in ("++", "--"):
-        return False
-    return True  # operators and `(`, `[`, `{`, `,`, `;`, `:`, `=>` all allow a regex
+    # operators and `(`, `[`, `{`, `,`, `;`, `:`, `=>` all allow a regex
+    return prev.value != "]" and prev.value not in ("++", "--")
 
 
 def _scan_regex(text: str, start: int) -> int | None:

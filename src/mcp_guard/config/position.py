@@ -73,8 +73,10 @@ def _find_key(lines: list[str], start: int, key: str, fmt: str) -> tuple[int, in
     return None
 
 
-def _find_element(lines: list[str], key_line: int, key_col: int, wanted: int) -> tuple[int, int] | None:
-    """Position of element ``wanted`` in the sequence stored under the key at ``key_line``/``key_col``."""
+def _find_element(
+    lines: list[str], key_line: int, key_col: int, wanted: int
+) -> tuple[int, int] | None:
+    """Position of element ``wanted`` in the sequence under the key at ``key_line``/``key_col``."""
     line = lines[key_line]
     bracket = _flow_start(line, key_col)
     if bracket is not None:
@@ -147,7 +149,7 @@ def _skip_quoted(text: str, col: int, quote: str) -> int:
 
 
 def _block_element(lines: list[str], key_line: int, wanted: int) -> tuple[int, int] | None:
-    """Position of element ``wanted`` in a YAML block sequence stored under the key at ``key_line``."""
+    """Position of element ``wanted`` in the YAML block sequence under the key at ``key_line``."""
     key_line_text = lines[key_line]
     key_indent = len(key_line_text) - len(key_line_text.lstrip())
     seen = 0

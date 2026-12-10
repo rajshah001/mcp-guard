@@ -61,6 +61,7 @@ def is_guard_call(trail: str | None) -> bool:
     name = trail.lstrip("_")
     return name in PATH_GUARDS or _GUARD_NAME.match(name) is not None
 
+
 TOOL_DECORATORS = frozenset(
     {
         "tool",
@@ -228,9 +229,7 @@ def _registered_names(tree: ast.Module) -> set[str]:
         if trail not in _REGISTRY_CALLS:
             continue
         for argument in (*node.args, *(keyword.value for keyword in node.keywords)):
-            names.update(
-                child.id for child in ast.walk(argument) if isinstance(child, ast.Name)
-            )
+            names.update(child.id for child in ast.walk(argument) if isinstance(child, ast.Name))
     return names
 
 

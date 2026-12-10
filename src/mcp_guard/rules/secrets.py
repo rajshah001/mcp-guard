@@ -29,8 +29,8 @@ MCP005 = Rule(
         "a literal value instead of an environment reference."
     ),
     remediation=(
-        "Reference an environment variable (`${MY_TOKEN}`, `os.environ[...]`, `process.env.MY_TOKEN`) "
-        "instead of a literal."
+        "Reference an environment variable "
+        "(`${MY_TOKEN}`, `os.environ[...]`, `process.env.MY_TOKEN`) instead of a literal."
     ),
 )
 
@@ -44,5 +44,8 @@ MCP006 = Rule(
         "A long random-looking string literal that matches no known token format but has the "
         "shape of an API key or password."
     ),
-    remediation="If this is a credential, rotate it and load it from a secret manager or environment variable.",
+    remediation=(
+        "If this is a credential, rotate it and load it from a secret manager "
+        "or environment variable."
+    ),
 )

@@ -13,7 +13,7 @@ from rich.table import Table
 from rich.text import Text
 
 from mcp_guard.detectors import rule_coverage
-from mcp_guard.models import FailOn, Rule, ScanReport, Severity
+from mcp_guard.models import Rule, ScanReport, Severity
 
 SEVERITY_STYLE: dict[Severity, str] = {
     Severity.CRITICAL: "bold red",
@@ -79,14 +79,10 @@ def render_terminal_report(report: ScanReport, console: Console) -> None:
     verdict = Text()
     if exit_code:
         failing = sum(
-            counts[severity]
-            for severity in Severity
-            if severity.rank >= report.fail_on.rank
+            counts[severity] for severity in Severity if severity.rank >= report.fail_on.rank
         )
         verdict.append("FAIL", style="bold red")
-        verdict.append(
-            f"  {failing} finding(s) at or above {report.fail_on.value} (exit code 1)"
-        )
+        verdict.append(f"  {failing} finding(s) at or above {report.fail_on.value} (exit code 1)")
     else:
         verdict.append("PASS", style="bold green")
         verdict.append(f"  no findings at or above {report.fail_on.value} (exit code 0)")

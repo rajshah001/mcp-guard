@@ -68,6 +68,10 @@ target-version = "py311"
 src = ["src", "tests"]
 extend-exclude = [".venv"]
 
+[tool.ruff.format]
+# The example fixtures must keep their exact line numbers: tests and the README point at them.
+exclude = ["examples"]
+
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B", "SIM", "C4", "RUF"]
 ignore = [
@@ -77,6 +81,11 @@ ignore = [
 [tool.ruff.lint.per-file-ignores]
 # Typer's idiomatic `x = typer.Option(...)` lives in argument defaults (B008).
 "src/mcp_guard/cli.py" = ["B008"]
+# These modules embed source fixtures verbatim: their long lines carry the line numbers under test.
+"tests/test_permissions.py" = ["E501"]
+"tests/test_poisoning.py" = ["E501"]
+"tests/test_sinks.py" = ["E501"]
+"tests/test_transport.py" = ["E501"]
 
 [tool.ruff.lint.flake8-bugbear]
 extend-immutable-calls = ["typer.Option", "typer.Argument"]

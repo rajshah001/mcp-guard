@@ -13,8 +13,8 @@ import ast
 import re
 from collections.abc import Iterator
 
-from mcp_guard.analysis.jstokens import IDENT, STR, TMPL
 from mcp_guard.analysis.js import JsContext, is_module_specifier, registration_spans, value_key
+from mcp_guard.analysis.jstokens import IDENT, STR, TMPL
 from mcp_guard.analysis.python import PyContext, string_constants
 from mcp_guard.config import ConfigContext, camel, norm
 from mcp_guard.detectors.base import Draft
@@ -193,7 +193,9 @@ def description_drafts(
     cleaned, offsets = _strip_hidden(text)
     drafts: list[Draft] = []
     for label, phrase, offset in find_injection(cleaned)[:1]:
-        found_line, found_col = _located(text, offsets, offset, line, col) if locate else (line, col)
+        found_line, found_col = (
+            _located(text, offsets, offset, line, col) if locate else (line, col)
+        )
         drafts.append(
             Draft(
                 MCP013,
@@ -204,7 +206,9 @@ def description_drafts(
         )
     signals, offset = _exfiltration(cleaned)
     if signals:
-        found_line, found_col = _located(text, offsets, offset, line, col) if locate else (line, col)
+        found_line, found_col = (
+            _located(text, offsets, offset, line, col) if locate else (line, col)
+        )
         drafts.append(
             Draft(
                 MCP014,
@@ -223,7 +227,7 @@ def _strip_hidden(text: str) -> tuple[str, list[int]]:
 
 
 def _located(text: str, offsets: list[int], offset: int, line: int, col: int) -> tuple[int, int]:
-    """Position of cleaned-string offset ``offset`` in the original string starting at ``line:col``."""
+    """Position of cleaned-string ``offset`` in the original string that starts at ``line:col``."""
     if offset >= len(offsets):
         return line, col
     return _position(text, offsets[offset], line, col)
@@ -261,7 +265,9 @@ def poisoning_in_config(ctx: ConfigContext) -> Iterator[Draft]:
         line, col = ctx.locate(leaf.path, leaf.value)
         if _CONFIG_DESCRIPTION_KEYS.intersection(keys):
             yield from description_drafts(leaf.value, where, line, col)
-        escaped = [ch for ch in zero_width_chars(leaf.value) if ch not in _source_line(ctx.text, line)]
+        escaped = [
+            ch for ch in zero_width_chars(leaf.value) if ch not in _source_line(ctx.text, line)
+        ]
         if escaped:
             names = ", ".join(ZERO_WIDTH_NAMES[ch] for ch in escaped)
             column = _escape_column(_source_line(ctx.text, line), col - 1, escaped)
@@ -287,7 +293,11 @@ def _escape_column(source: str, start: int, chars: list[str]) -> int:
         for spelling in (f"\\u{code:04x}", f"\\u{code:04X}", f"\\U{code:08x}", f"\\U{code:08X}")
     ]
     lowered = source.lower()
-    found = [position for spelling in spellings if (position := lowered.find(spelling.lower(), start)) >= 0]
+    found = [
+        position
+        for spelling in spellings
+        if (position := lowered.find(spelling.lower(), start)) >= 0
+    ]
     return min(found) if found else start
 
 
@@ -363,7 +373,10 @@ def poisoning_in_js(ctx: JsContext) -> Iterator[Draft]:
 
 
 def _array_key(ctx: JsContext, index: int) -> str | None:
-    """Name an array element belongs to: ``messages`` in ``messages: ["..."]`` or ``messages = [...]``."""
+    """Name an array element belongs to.
+
+    ``messages`` in ``messages: ["..."]`` and in ``messages = [...]``.
+    """
     depth = 0
     for position in range(index - 1, -1, -1):
         value = ctx.tokens[position].value

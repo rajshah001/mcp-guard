@@ -11,7 +11,7 @@ from mcp_guard.models import FailOn
 from mcp_guard.output import to_json
 from mcp_guard.output.markdown import report_markdown
 from mcp_guard.output.sarif import to_sarif
-from mcp_guard.rules import RULES, RULE_IDS
+from mcp_guard.rules import RULE_IDS, RULES
 from mcp_guard.scan import scan
 from tests.helpers import CLEAN, VULNERABLE
 
@@ -98,7 +98,9 @@ def clean():
 
 @pytest.mark.parametrize("rule_id", RULE_IDS)
 def test_every_rule_triggers_on_the_vulnerable_example(vulnerable, rule_id: str) -> None:
-    assert rule_id in {finding.rule_id for finding in vulnerable.findings}, f"no example for {rule_id}"
+    assert rule_id in {finding.rule_id for finding in vulnerable.findings}, (
+        f"no example for {rule_id}"
+    )
 
 
 @pytest.mark.parametrize("name", sorted(EXPECTED))

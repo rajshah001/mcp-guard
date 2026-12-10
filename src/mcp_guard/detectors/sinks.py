@@ -12,7 +12,6 @@ import ast
 import re
 from collections.abc import Iterator
 
-from mcp_guard.analysis.jstokens import IDENT, PUNCT, REGEX, TMPL, Token
 from mcp_guard.analysis.js import (
     FS_MODULES,
     SHELL_MODULES,
@@ -23,6 +22,7 @@ from mcp_guard.analysis.js import (
     module_name_at_root,
     registration_spans,
 )
+from mcp_guard.analysis.jstokens import IDENT, PUNCT, REGEX, TMPL, Token
 from mcp_guard.analysis.python import PyContext, call_trail, is_guard_call
 from mcp_guard.detectors.base import Draft
 
@@ -45,14 +45,17 @@ def _python_exec_sink(ctx: PyContext, call: ast.Call) -> str | None:
     dotted = ctx.dotted(call.func)
     if dotted in _OS_SHELL or dotted in _ALWAYS_SHELL:
         return f"`{dotted}()` runs its argument through a shell"
-    if dotted is not None and dotted.removeprefix("subprocess.") in _SUBPROCESS:
-        if any(
+    if (
+        dotted is not None
+        and dotted.removeprefix("subprocess.") in _SUBPROCESS
+        and any(
             keyword.arg == "shell"
             and isinstance(keyword.value, ast.Constant)
             and bool(keyword.value.value)
             for keyword in call.keywords
-        ):
-            return f"`{dotted}()` invoked with `shell=True`"
+        )
+    ):
+        return f"`{dotted}()` invoked with `shell=True`"
     return None
 
 
@@ -79,6 +82,7 @@ def python_command_injection(ctx: PyContext) -> Iterator[Draft]:
 
 def _names_in(node: ast.AST) -> set[str]:
     return {child.id for child in ast.walk(node) if isinstance(child, ast.Name)}
+
 
 # --------------------------------------------------------------------------- MCP012 (Python)
 
@@ -174,6 +178,7 @@ def python_path_traversal(ctx: PyContext) -> Iterator[Draft]:
                 node.col_offset + 1,
             )
 
+
 # --------------------------------------------------------------------------- shared JS helpers
 
 _SHELL_FUNCTIONS = frozenset({"exec", "execSync", "spawn", "execFile", "fork"})
@@ -213,10 +218,7 @@ def _is_definition(tokens: list[Token], index: int, close_index: int) -> bool:
     """True for ``function exec()`` and for method definitions such as ``exec(x) {``."""
     if index and tokens[index - 1].value == "function":
         return True
-    return (
-        close_index + 1 < len(tokens)
-        and tokens[close_index + 1].value == "{"
-    )
+    return close_index + 1 < len(tokens) and tokens[close_index + 1].value == "{"
 
 
 def _shell_module(ctx: JsContext, index: int) -> str | None:
@@ -240,6 +242,7 @@ def _shell_module(ctx: JsContext, index: int) -> str | None:
         return None
     return target if target.split("#", 1)[1] in _SHELL_FUNCTIONS else None
 
+
 # --------------------------------------------------------------------------- MCP011
 
 
@@ -249,7 +252,9 @@ def js_command_injection(ctx: JsContext) -> Iterator[Draft]:
     for index, token in enumerate(tokens):
         # A local alias (`execSync as run`) is bound to the real function name.
         imported = ctx.bindings.get(token.value, "").partition("#")[2]
-        if token.kind != IDENT or not (token.value in _SHELL_FUNCTIONS or imported in _SHELL_FUNCTIONS):
+        if token.kind != IDENT or not (
+            token.value in _SHELL_FUNCTIONS or imported in _SHELL_FUNCTIONS
+        ):
             continue
         open_index = call_open(tokens, index)
         if open_index is None or open_index not in pairs:
@@ -285,6 +290,7 @@ def _has_shell_true(groups: list[list[Token]]) -> bool:
         for group in groups
         for first, colon, value in zip(group, group[1:], group[2:], strict=False)
     )
+
 
 # --------------------------------------------------------------------------- MCP012 (JS)
 
@@ -356,7 +362,7 @@ _INTERPOLATION = re.compile(r"\$\{([^}]*)\}")
 
 
 def _is_fs_sink(ctx: JsContext, index: int) -> bool:
-    """True when the call at ``index`` is a file-system operation (``fs.readFile``, bound import, ...)."""
+    """True when the call at ``index`` is a file-system operation (``fs.readFile``, an import)."""
     tokens = ctx.tokens
     name = tokens[index].value
     previous = tokens[index - 1] if index else None

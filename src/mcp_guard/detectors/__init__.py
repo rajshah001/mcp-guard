@@ -27,7 +27,9 @@ class Detector:
     run: Callable[[Any], Iterable[Draft]]
 
 
-def _layer(needs: str, rules: str, *functions: Callable[..., Iterable[Draft]]) -> tuple[Detector, ...]:
+def _layer(
+    needs: str, rules: str, *functions: Callable[..., Iterable[Draft]]
+) -> tuple[Detector, ...]:
     return tuple(Detector(needs, frozenset(rules.split()), function) for function in functions)
 
 
@@ -56,7 +58,9 @@ DETECTORS: dict[str, tuple[Detector, ...]] = {
         *_layer(TEXT, "MCP004", text.known_tokens_in_text),
         *_layer(PYTHON, "MCP005 MCP006 MCP015", secrets.secrets_in_python),
         *_layer(PYTHON, "MCP007", transport.insecure_transport_in_python),
-        *_layer(PYTHON, "MCP010 MCP012", sinks.python_command_injection, sinks.python_path_traversal),
+        *_layer(
+            PYTHON, "MCP010 MCP012", sinks.python_command_injection, sinks.python_path_traversal
+        ),
         *_layer(PYTHON, "MCP013 MCP014 MCP015", poisoning.poisoning_in_python),
     ),
     JAVASCRIPT: (

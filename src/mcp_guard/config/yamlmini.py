@@ -110,9 +110,7 @@ def _mapping_split(content: str) -> tuple[str, str] | None:
             depth += 1
         elif char in "]}":
             depth -= 1
-        elif (
-            char == ":" and depth == 0 and (index + 1 == size or content[index + 1] in " \t")
-        ):
+        elif char == ":" and depth == 0 and (index + 1 == size or content[index + 1] in " \t"):
             return content[:index].rstrip(), content[index + 1 :].strip()
         index += 1
     if content.startswith("? "):
@@ -190,7 +188,7 @@ class _FlowParser:
         value = self._value()
         self._ws()
         if self.pos != len(self.text):
-            raise YamlError(f"unexpected content after flow collection: {self.text[self.pos:]!r}")
+            raise YamlError(f"unexpected content after flow collection: {self.text[self.pos :]!r}")
         return value, self.pos
 
     def _ws(self) -> None:
@@ -213,7 +211,9 @@ class _FlowParser:
         while self.pos < len(self.text):
             char = self.text[self.pos]
             if char in ",]\n}" or (
-                char == ":" and self.pos + 1 < len(self.text) and self.text[self.pos + 1] in " \t\n,]}"
+                char == ":"
+                and self.pos + 1 < len(self.text)
+                and self.text[self.pos + 1] in " \t\n,]}"
             ):
                 break
             self.pos += 1
@@ -237,7 +237,7 @@ class _FlowParser:
                 if self.pos >= len(self.text):
                     raise _FlowIncomplete
                 if self.text[self.pos] != ":":
-                    raise YamlError(f"expected ':' in flow mapping near {self.text[self.pos:]!r}")
+                    raise YamlError(f"expected ':' in flow mapping near {self.text[self.pos :]!r}")
                 self.pos += 1
                 result[key] = self._value()
             else:

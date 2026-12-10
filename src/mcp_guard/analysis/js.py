@@ -7,6 +7,7 @@ callbacks. No parse tree is built.
 """
 
 from __future__ import annotations
+
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -152,9 +153,14 @@ def module_name_at_root(tokens: list[Token], root: int) -> str | None:
     """Module specifier when the member root is a ``require("m")``/``import("m")`` call."""
     if root is None or tokens[root].value != ")":
         return None
-    if root >= 3 and tokens[root - 1].kind == STR and tokens[root - 2].value == "(":
-        if tokens[root - 3].kind == IDENT and tokens[root - 3].value in ("require", "import"):
-            return tokens[root - 1].value
+    if (
+        root >= 3
+        and tokens[root - 1].kind == STR
+        and tokens[root - 2].value == "("
+        and tokens[root - 3].kind == IDENT
+        and tokens[root - 3].value in ("require", "import")
+    ):
+        return tokens[root - 1].value
     return None
 
 
@@ -188,9 +194,7 @@ def is_module_specifier(tokens: list[Token], index: int) -> bool:
     previous = tokens[index - 1]
     if previous.value in ("from", "import"):
         return True
-    return (
-        index >= 3 and previous.value == "(" and tokens[index - 2].value in ("require", "import")
-    )
+    return index >= 3 and previous.value == "(" and tokens[index - 2].value in ("require", "import")
 
 
 def module_bindings(tokens: list[Token]) -> dict[str, str]:
@@ -218,7 +222,9 @@ def _bind_pass(tokens: list[Token], bindings: dict[str, str]) -> bool:
             and tokens[index + 3].value == ")"
         ):
             module = tokens[index + 2].value
-            added |= _bind_assignment(tokens, index, module, _props_after(tokens, index + 3), bindings)
+            added |= _bind_assignment(
+                tokens, index, module, _props_after(tokens, index + 3), bindings
+            )
         elif token.value == "=" and token.kind == PUNCT and index + 1 < size:
             source = tokens[index + 1]
             if source.kind == IDENT and source.value not in ("require", "import", "await"):
@@ -235,7 +241,9 @@ def _props_after(tokens: list[Token], index: int) -> list[str]:
     props: list[str] = []
     position = index + 1
     size = len(tokens)
-    while position + 1 < size and tokens[position].value == "." and tokens[position + 1].kind == IDENT:
+    while (
+        position + 1 < size and tokens[position].value == "." and tokens[position + 1].kind == IDENT
+    ):
         name = tokens[position + 1].value
         position += 2
         if position < size and tokens[position].value == "(":
@@ -284,9 +292,7 @@ def _lhs(tokens: list[Token], equal: int) -> tuple[str | None, list[tuple[str, s
         elif depth == 0 and value == ":":
             end = index - 1
             break
-        elif depth == 0 and (
-            value in (";", ",", "(", "{", "}") or tokens[index].value in _DECLARE
-        ):
+        elif depth == 0 and (value in (";", ",", "(", "{", "}") or tokens[index].value in _DECLARE):
             break
         index -= 1
     if end < 0:
@@ -346,7 +352,9 @@ def _skip_item(tokens: list[Token], index: int, limit: int) -> int:
     return index
 
 
-def _bind_import(tokens: list[Token], from_index: int, module: str, bindings: dict[str, str]) -> bool:
+def _bind_import(
+    tokens: list[Token], from_index: int, module: str, bindings: dict[str, str]
+) -> bool:
     """Bind the names in the ``import ... from 'module'`` clause ending at ``from_index``."""
     index, depth = from_index - 1, 0
     while index >= 0:
@@ -578,10 +586,9 @@ def _destructure(tokens: list[Token], open_index: int, params: set[str]) -> int:
         elif token.value in ("=", "["):
             index = _skip_default(tokens, index)
             continue
-        elif token.kind == IDENT:
+        elif token.kind == IDENT and (expect_local or not _next_is(tokens, index, ":")):
             # `path` or `path: alias`: the local name is what the handler sees.
-            if expect_local or not _next_is(tokens, index, ":"):
-                params.add(token.value)
+            params.add(token.value)
         index += 1
     return index
 

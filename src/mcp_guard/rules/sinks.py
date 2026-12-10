@@ -13,8 +13,8 @@ MCP010 = Rule(
         "executes strings that tool input can influence."
     ),
     remediation=(
-        "Pass an argument list without `shell=True`, avoid `eval`/`exec`, and validate or allowlist "
-        "tool input."
+        "Pass an argument list without `shell=True`, avoid `eval`/`exec`, "
+        "and validate or allowlist tool input."
     ),
 )
 

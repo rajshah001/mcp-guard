@@ -8,7 +8,7 @@ import pytest
 
 from mcp_guard.detectors import rule_coverage
 from mcp_guard.models import FailOn, Finding, Rule, ScanReport, Severity
-from mcp_guard.rules import CATEGORIES, RULES, RULE_IDS, get_rule, parse_rule_ids
+from mcp_guard.rules import CATEGORIES, RULE_IDS, RULES, get_rule, parse_rule_ids
 
 BRIEF = {
     "MCP001": (Severity.HIGH, "Permissions"),
@@ -45,7 +45,7 @@ def _finding(severity: Severity) -> Finding:
 
 
 def test_catalog_is_the_fifteen_brief_rules_in_order() -> None:
-    assert RULE_IDS == tuple(f"MCP{number:03d}" for number in range(1, 16))
+    assert tuple(f"MCP{number:03d}" for number in range(1, 16)) == RULE_IDS
 
 
 @pytest.mark.parametrize("rule_id", RULE_IDS)
@@ -55,7 +55,13 @@ def test_severity_and_category_match_the_brief(rule_id: str) -> None:
 
 
 def test_categories_come_in_brief_order() -> None:
-    assert CATEGORIES == ("Permissions", "Secrets", "Transport & supply chain", "Execution sinks", "Tool poisoning")
+    assert CATEGORIES == (
+        "Permissions",
+        "Secrets",
+        "Transport & supply chain",
+        "Execution sinks",
+        "Tool poisoning",
+    )
 
 
 def test_get_rule_looks_up_by_id() -> None:
@@ -91,7 +97,9 @@ def test_every_rule_is_implemented(rule_id: str) -> None:
         ("", []),
     ],
 )
-def test_parse_rule_ids_is_case_insensitive_and_deduplicating(value: str, expected: list[str]) -> None:
+def test_parse_rule_ids_is_case_insensitive_and_deduplicating(
+    value: str, expected: list[str]
+) -> None:
     assert parse_rule_ids(value) == expected
 
 
@@ -100,7 +108,7 @@ def test_parse_rule_ids_rejects_unknown_ids() -> None:
         parse_rule_ids("MCP001,MCP999")
 
 
-# --------------------------------------------------------------------------- severity and thresholds
+# --------------------------------------------------------------- severity and thresholds
 
 
 @pytest.mark.parametrize("threshold", list(FailOn))

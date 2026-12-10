@@ -13,7 +13,13 @@ from mcp_guard.config.jsonc import strip_jsonc
 from mcp_guard.config.position import Segment, locate
 from mcp_guard.config.yamlmini import YamlError, parse_yaml
 
-FORMAT_SUFFIXES = {".json": "json", ".jsonc": "json", ".yaml": "yaml", ".yml": "yaml", ".toml": "toml"}
+FORMAT_SUFFIXES = {
+    ".json": "json",
+    ".jsonc": "json",
+    ".yaml": "yaml",
+    ".yml": "yaml",
+    ".toml": "toml",
+}
 
 
 class ConfigParseError(ValueError):
@@ -71,7 +77,9 @@ def parse_config(text: str, fmt: str) -> object:
     raise ValueError(f"unsupported config format: {fmt}")
 
 
-def walk(node: object, path: tuple[Segment, ...] = (), key: str | None = None, obj: dict | None = None) -> Iterator[Leaf]:
+def walk(
+    node: object, path: tuple[Segment, ...] = (), key: str | None = None, obj: dict | None = None
+) -> Iterator[Leaf]:
     """Yield every scalar leaf in ``node`` along with its path and enclosing mapping."""
     if isinstance(node, dict):
         for name, value in node.items():
@@ -83,7 +91,9 @@ def walk(node: object, path: tuple[Segment, ...] = (), key: str | None = None, o
         yield Leaf(path, key, node, obj)
 
 
-def walk_dicts(node: object, path: tuple[Segment, ...] = (), key: str | None = None) -> Iterator[DictNode]:
+def walk_dicts(
+    node: object, path: tuple[Segment, ...] = (), key: str | None = None
+) -> Iterator[DictNode]:
     """Yield every mapping in ``node``, outermost first."""
     if isinstance(node, dict):
         yield DictNode(path, node, key)
@@ -127,4 +137,6 @@ def load_config(path: Path, rel: str, text: str, fmt: str) -> ConfigContext:
     root = parse_config(text, fmt)
     leaves = list(walk(root))
     dicts = list(walk_dicts(root))
-    return ConfigContext(path=path, rel=rel, fmt=fmt, text=text, root=root, leaves=leaves, dicts=dicts)
+    return ConfigContext(
+        path=path, rel=rel, fmt=fmt, text=text, root=root, leaves=leaves, dicts=dicts
+    )

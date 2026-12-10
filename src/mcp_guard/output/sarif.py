@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import hashlib
 from collections import Counter
-from collections.abc import Iterable
 from pathlib import Path, PurePosixPath
 from typing import Literal
 from urllib.parse import quote
@@ -19,7 +18,7 @@ from pydantic.alias_generators import to_camel
 
 from mcp_guard import __version__ as _VERSION
 from mcp_guard.models import INFORMATION_URI, TOOL_NAME, Finding, Rule, ScanReport, Severity
-from mcp_guard.rules import RULES, RULE_IDS
+from mcp_guard.rules import RULE_IDS, RULES
 
 SARIF_SCHEMA = "https://json.schemastore.org/sarif-2.1.0.json"
 SARIF_VERSION = "2.1.0"
@@ -228,7 +227,9 @@ def _declared_rules(report: ScanReport) -> list[Rule]:
     referenced = {finding.rule_id for finding in report.findings}
     unknown = referenced.difference(RULE_IDS)
     if unknown:
-        raise ValueError(f"findings reference rules that are not in the catalog: {', '.join(sorted(unknown))}")
+        raise ValueError(
+            f"findings reference rules that are not in the catalog: {', '.join(sorted(unknown))}"
+        )
     wanted = set(report.rule_ids) | referenced
     return [RULES[rule_id] for rule_id in RULE_IDS if rule_id in wanted]
 

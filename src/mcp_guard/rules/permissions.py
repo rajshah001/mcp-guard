@@ -25,10 +25,13 @@ MCP002 = Rule(
     category="Permissions",
     title="Autonomous execution mode enabled",
     description=(
-        "A config or CLI manifest disables human approval (`yolo`, `--dangerously-skip-permissions`, "
+        "A config or CLI manifest disables human approval "
+        "(`yolo`, `--dangerously-skip-permissions`, "
         "`bypassPermissions`) or auto-approves shell/write tools."
     ),
-    remediation="Remove the bypass flag and keep human approval on for shell, write and delete tools.",
+    remediation=(
+        "Remove the bypass flag and keep human approval on for shell, write and delete tools."
+    ),
 )
 
 MCP003 = Rule(

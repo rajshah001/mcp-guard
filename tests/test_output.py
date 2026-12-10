@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 from mcp_guard import __version__
-from mcp_guard.models import FailOn, Finding, ScanReport
+from mcp_guard.models import Finding, ScanReport
 from mcp_guard.output import JSON_SCHEMA_VERSION, render, render_rules, to_json
 from mcp_guard.output.markdown import _LABEL, report_markdown, rules_markdown
 from mcp_guard.output.sarif import MAX_RESULTS, SARIF_SCHEMA, to_sarif
@@ -39,7 +39,9 @@ def rendered(report: ScanReport) -> str:
     from rich.console import Console
 
     buffer = io.StringIO()
-    render_terminal_report(report, Console(file=buffer, width=160, no_color=True, legacy_windows=False))
+    render_terminal_report(
+        report, Console(file=buffer, width=160, no_color=True, legacy_windows=False)
+    )
     return " ".join(buffer.getvalue().split()), buffer.getvalue()
 
 
@@ -90,7 +92,9 @@ def test_terminal_report_of_a_clean_scan_passes(clean: ScanReport) -> None:
 
 def test_terminal_report_prints_warnings(tmp_path: Path) -> None:
     (tmp_path / "broken.json").write_text("{not json", encoding="utf-8")
-    (tmp_path / "leaked.txt").write_text("AKIAIOSFODNN7EXAMPLE\n", encoding="utf-8")  # unknown suffix: not scanned
+    (tmp_path / "leaked.txt").write_text(
+        "AKIAIOSFODNN7EXAMPLE\n", encoding="utf-8"
+    )  # unknown suffix: not scanned
     (tmp_path / "leaked.py").write_text("AWS = 'AKIAIOSFODNN7EXAMPLE'\n", encoding="utf-8")
     flat, _ = rendered(scan(tmp_path))
     assert "warning: broken.json: could not analyze as config" in flat
@@ -109,7 +113,9 @@ def test_rules_table_lists_every_rule() -> None:
 
 
 @pytest.mark.parametrize("columns", [None, "100", "200"])
-def test_new_console_is_the_terminal_width_or_a_wide_default(monkeypatch, columns: str | None) -> None:
+def test_new_console_is_the_terminal_width_or_a_wide_default(
+    monkeypatch, columns: str | None
+) -> None:
     """Piped output is laid out 160 columns wide unless COLUMNS says otherwise."""
     if columns is None:
         monkeypatch.delenv("COLUMNS", raising=False)
@@ -142,7 +148,11 @@ def test_json_report_structure(vulnerable: ScanReport) -> None:
     }
     assert report["schema_version"] == JSON_SCHEMA_VERSION
     assert (report["tool"], report["version"]) == ("mcp-guard", __version__)
-    assert (report["target"], report["fail_on"], report["exit_code"]) == (str(VULNERABLE), "high", 1)
+    assert (report["target"], report["fail_on"], report["exit_code"]) == (
+        str(VULNERABLE),
+        "high",
+        1,
+    )
     assert report["rules"] == list(RULE_IDS)
     assert report["files_scanned"] == len(report["files"]) == 3
     assert set(report["files"][0]) == {"path", "kind", "size", "parsed", "detail"}
@@ -218,7 +228,9 @@ def test_markdown_escapes_table_syntax() -> None:
         line=1,
         remediation="use `env|vars`",
     )
-    text = report_markdown(ScanReport(target=".", findings=[finding], warnings=["bad | file\nhere"]))
+    text = report_markdown(
+        ScanReport(target=".", findings=[finding], warnings=["bad | file\nhere"])
+    )
     row = next(line for line in text.splitlines() if line.startswith("| High |"))
     assert len(re.findall(r"(?<!\\)\|", row)) == 6, "only the five cell separators are unescaped"
     assert "`a\\|b.json:1:0`" in row, "a pipe in a file name cannot end the location cell"
@@ -238,7 +250,10 @@ def test_markdown_rules_table() -> None:
     lines = rules_markdown(list(RULES.values())).splitlines()
     assert lines[0] == "| Rule | Severity | Category | Detects | Scans |"
     assert len(lines) == 2 + len(RULES)
-    assert lines[2] == "| `MCP001` | High | Permissions | Wildcard or unrestricted permission grant | config |"
+    assert (
+        lines[2]
+        == "| `MCP001` | High | Permissions | Wildcard or unrestricted permission grant | config |"
+    )
 
 
 # --------------------------------------------------------------------------- SARIF 2.1.0
@@ -285,7 +300,14 @@ def test_sarif_results_point_at_the_findings(vulnerable: ScanReport) -> None:
     run = to_sarif(vulnerable)["runs"][0]
     assert len(run["results"]) == len(vulnerable.findings)
     for result, finding in zip(run["results"], vulnerable.findings, strict=True):
-        assert set(result) == {"ruleId", "ruleIndex", "level", "message", "locations", "partialFingerprints"}
+        assert set(result) == {
+            "ruleId",
+            "ruleIndex",
+            "level",
+            "message",
+            "locations",
+            "partialFingerprints",
+        }
         assert result["ruleId"] == finding.rule_id
         assert run["tool"]["driver"]["rules"][result["ruleIndex"]]["id"] == result["ruleId"]
         assert result["level"] == SARIF_LEVEL[finding.severity.value]
@@ -302,7 +324,9 @@ def test_sarif_results_point_at_the_findings(vulnerable: ScanReport) -> None:
 
 def test_sarif_levels_follow_the_severity() -> None:
     for severity, level in SARIF_LEVEL.items():
-        rule_id = next(rule_id for rule_id, rule in RULES.items() if rule.severity.value == severity)
+        rule_id = next(
+            rule_id for rule_id, rule in RULES.items() if rule.severity.value == severity
+        )
         finding = Finding(
             rule_id=rule_id,
             severity=RULES[rule_id].severity,
@@ -333,7 +357,9 @@ def test_sarif_of_a_clean_scan_has_no_results(clean: ScanReport) -> None:
 
 
 def test_sarif_describes_only_the_enabled_rules(tmp_path: Path) -> None:
-    (tmp_path / "mcp.json").write_text('{"AWS_ACCESS_KEY_ID": "AKIAIOSFODNN7EXAMPLE", "x": "**"}', encoding="utf-8")
+    (tmp_path / "mcp.json").write_text(
+        '{"AWS_ACCESS_KEY_ID": "AKIAIOSFODNN7EXAMPLE", "x": "**"}', encoding="utf-8"
+    )
     log = to_sarif(scan(tmp_path, rules=["MCP004"]))
     run = log["runs"][0]
     assert [rule["id"] for rule in run["tool"]["driver"]["rules"]] == ["MCP004"]
@@ -346,7 +372,14 @@ def test_sarif_results_are_capped_at_the_github_limit(monkeypatch) -> None:
         target=".",
         rule_ids=["MCP001"],
         findings=[
-            Finding(rule_id="MCP001", severity=RULES["MCP001"].severity, category="c", message=f"m{n}", file="f", line=n)
+            Finding(
+                rule_id="MCP001",
+                severity=RULES["MCP001"].severity,
+                category="c",
+                message=f"m{n}",
+                file="f",
+                line=n,
+            )
             for n in range(1, 6)
         ],
     )
@@ -375,11 +408,17 @@ def test_sarif_fingerprints_are_stable_and_distinct() -> None:
 
     first, second = build(), build()
     assert first == second, "the same findings always get the same fingerprints"
-    assert len(set(first)) == 3, "identical lines carrying several findings get distinct fingerprints"
+    assert len(set(first)) == 3, (
+        "identical lines carrying several findings get distinct fingerprints"
+    )
 
 
-def test_sarif_uris_are_repository_relative_and_percent_encoded(tmp_path: Path, monkeypatch) -> None:
-    (tmp_path / "a b.json").write_text('{"AWS_ACCESS_KEY_ID": "AKIAIOSFODNN7EXAMPLE"}', encoding="utf-8")
+def test_sarif_uris_are_repository_relative_and_percent_encoded(
+    tmp_path: Path, monkeypatch
+) -> None:
+    (tmp_path / "a b.json").write_text(
+        '{"AWS_ACCESS_KEY_ID": "AKIAIOSFODNN7EXAMPLE"}', encoding="utf-8"
+    )
     monkeypatch.chdir(tmp_path)
     [result] = to_sarif(scan(tmp_path))["runs"][0]["results"]
     assert result["locations"][0]["physicalLocation"]["artifactLocation"]["uri"] == "a%20b.json"
@@ -394,8 +433,13 @@ def test_sarif_turns_warnings_into_notifications(tmp_path: Path) -> None:
     assert "broken.json" in notification["message"]["text"]
 
 
-@pytest.mark.skipif(not os.environ.get("SARIF_SCHEMA"), reason="set SARIF_SCHEMA=<path> to validate against the official schema")
-def test_sarif_is_valid_against_the_official_schema(vulnerable: ScanReport, clean: ScanReport) -> None:
+@pytest.mark.skipif(
+    not os.environ.get("SARIF_SCHEMA"),
+    reason="set SARIF_SCHEMA=<path> to validate against the official schema",
+)
+def test_sarif_is_valid_against_the_official_schema(
+    vulnerable: ScanReport, clean: ScanReport
+) -> None:
     """Opt-in: needs ``jsonschema`` and a copy of sarif-2.1.0.json."""
     import jsonschema
 
@@ -411,7 +455,9 @@ def test_sarif_is_valid_against_the_official_schema(vulnerable: ScanReport, clea
 @pytest.mark.parametrize("fmt", ["json", "markdown", "sarif"])
 def test_render_produces_the_requested_format(vulnerable: ScanReport, fmt: str) -> None:
     output = render(vulnerable, fmt)
-    assert output.endswith("\n") and "\u256d" not in output, "machine formats hold no terminal drawing"
+    assert output.endswith("\n") and "\u256d" not in output, (
+        "machine formats hold no terminal drawing"
+    )
     if fmt == "sarif":
         assert json.loads(output)["version"] == "2.1.0"
     elif fmt == "json":
@@ -431,7 +477,9 @@ def test_render_rules(fmt: str) -> None:
     if fmt == "json":
         rules = json.loads(output)
         assert [rule["id"] for rule in rules] == list(RULE_IDS)
-        assert rules[3]["applies_to"] == ["config", "python", "javascript", "text"], "MCP004 scans everything"
+        assert rules[3]["applies_to"] == ["config", "python", "javascript", "text"], (
+            "MCP004 scans everything"
+        )
     else:
         assert output == rules_markdown(list(RULES.values()))
 

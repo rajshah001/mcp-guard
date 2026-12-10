@@ -39,7 +39,9 @@ def javascript(source: str) -> JsContext:
 
 def findings(detector: Callable, context: object) -> list[Finding]:
     """``(rule, line, column, message)`` tuples of ``detector(context)``, sorted."""
-    return sorted((draft.rule_id, draft.line, draft.col, draft.message) for draft in detector(context))
+    return sorted(
+        (draft.rule_id, draft.line, draft.col, draft.message) for draft in detector(context)
+    )
 
 
 def located(found: list[Finding]) -> list[tuple[str, int, int]]:

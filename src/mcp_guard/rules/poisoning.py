@@ -10,10 +10,12 @@ MCP013 = Rule(
     title="Prompt-injection phrase in tool description",
     description=(
         "A tool description, parameter description or prompt template contains an "
-        "instruction-override phrase such as \"ignore previous instructions\" or "
-        "\"do not tell the user\"."
+        'instruction-override phrase such as "ignore previous instructions" or '
+        '"do not tell the user".'
     ),
-    remediation="Remove the override text; tool descriptions must only describe the tool's own behaviour.",
+    remediation=(
+        "Remove the override text; tool descriptions must only describe the tool's own behaviour."
+    ),
 )
 
 MCP014 = Rule(

@@ -98,7 +98,9 @@ class ScanReport(BaseModel):
     """Rules that were enabled for this scan, in catalog order."""
     tool: str = TOOL_NAME
     version: str = __version__
-    generated_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat(timespec="seconds"))
+    generated_at: str = Field(
+        default_factory=lambda: datetime.now(UTC).isoformat(timespec="seconds")
+    )
     files_scanned: int = 0
     files: list[FileRecord] = Field(default_factory=list)
     findings: list[Finding] = Field(default_factory=list)

@@ -31,7 +31,9 @@ MCP007, MCP008, MCP009 = "MCP007", "MCP008", "MCP009"
         ("HTTP://MCP.EXAMPLE.COM", "mcp.example.com"),
     ],
 )
-def test_insecure_transport_reports_remote_plaintext_hosts_only(value: str, expected: str | None) -> None:
+def test_insecure_transport_reports_remote_plaintext_hosts_only(
+    value: str, expected: str | None
+) -> None:
     assert transport.insecure_transport(value) == expected
 
 
@@ -56,7 +58,9 @@ def test_mcp007_in_config_points_at_the_plaintext_url() -> None:
 
 
 def test_mcp007_message_names_scheme_and_host() -> None:
-    rule, _, _, message = findings(transport.insecure_transport_in_config, config(TRANSPORT_CONFIG))[0]
+    rule, _, _, message = findings(
+        transport.insecure_transport_in_config, config(TRANSPORT_CONFIG)
+    )[0]
     assert rule == MCP007
     assert message == (
         'Non-TLS remote MCP endpoint "http://mcp.internal.example.com": traffic, '
@@ -65,11 +69,19 @@ def test_mcp007_message_names_scheme_and_host() -> None:
 
 
 def test_mcp007_reads_yaml_and_toml() -> None:
-    yaml = "mcp_servers:\n  remote:\n    url: http://mcp.internal.example.com/sse\n  secure:\n    url: https://mcp.example.com/mcp\n"
+    yaml = (
+        "mcp_servers:\n  remote:\n    url: http://mcp.internal.example.com/sse\n"
+        "  secure:\n    url: https://mcp.example.com/mcp\n"
+    )
     found = findings(transport.insecure_transport_in_config, config(yaml, "yaml"))
     assert located(found) == [location_at(yaml, MCP007, 3, "http://mcp.internal")]
 
-    toml = '[mcp_servers.remote]\nurl = "http://mcp.internal.example.com/sse"\n\n[mcp_servers.local]\nurl = "http://localhost:8000/mcp"\n'
+    toml = (
+        "[mcp_servers.remote]\n"
+        'url = "http://mcp.internal.example.com/sse"\n'
+        "\n[mcp_servers.local]\n"
+        'url = "http://localhost:8000/mcp"\n'
+    )
     found = findings(transport.insecure_transport_in_config, config(toml, "toml"))
     assert located(found) == [location_at(toml, MCP007, 2, "http://mcp.internal")]
 
@@ -118,12 +130,18 @@ const tpl = `http://${host}/mcp`;
 @pytest.mark.parametrize(
     ("argv", "expected"),
     [
-        (("npx", "-y", "@modelcontextprotocol/server-filesystem"), ("npx", "@modelcontextprotocol/server-filesystem", "no version pin")),
+        (
+            ("npx", "-y", "@modelcontextprotocol/server-filesystem"),
+            ("npx", "@modelcontextprotocol/server-filesystem", "no version pin"),
+        ),
         (("npx", "@modelcontextprotocol/server-filesystem@2025.7.13"), None),
         (("npx", "-y", "@scope/pkg@1.2.3"), None),
         (("npx", "-y", "pkg@latest"), ("npx", "pkg@latest", "a floating version spec (@latest)")),
         (("npx", "-y", "pkg@^1.2.3"), ("npx", "pkg@^1.2.3", "a floating version spec (@^1.2.3)")),
-        (("npx", "-y", "@scope/pkg@~2.0.0"), ("npx", "@scope/pkg@~2.0.0", "a floating version spec (@~2.0.0)")),
+        (
+            ("npx", "-y", "@scope/pkg@~2.0.0"),
+            ("npx", "@scope/pkg@~2.0.0", "a floating version spec (@~2.0.0)"),
+        ),
         (("npx.cmd", "-y", "pkg"), ("npx", "pkg", "no version pin")),
         (("npx", "--yes", "--package", "pkg@1.0.0", "bin"), None),
         (("npx", "-p", "pkg", "bin"), ("npx", "pkg", "no version pin")),
@@ -171,8 +189,8 @@ def test_mcp008_in_config_points_at_the_unpinned_package() -> None:
         ]
     )
     assert found[0][3] == (
-        'Unpinned package runner "npx": "@modelcontextprotocol/server-filesystem" has no version pin; '
-        "the latest version is executed at install time"
+        'Unpinned package runner "npx": "@modelcontextprotocol/server-filesystem" '
+        "has no version pin; the latest version is executed at install time"
     )
 
 
@@ -201,7 +219,10 @@ def test_mcp008_reads_yaml() -> None:
     ("entry", "expected"),
     [
         ({"url": "https://mcp.example.com/mcp"}, True),
-        ({"url": "https://mcp.example.com/mcp", "headers": {"Authorization": "Bearer ${TOKEN}"}}, False),
+        (
+            {"url": "https://mcp.example.com/mcp", "headers": {"Authorization": "Bearer ${TOKEN}"}},
+            False,
+        ),
         ({"url": "https://mcp.example.com/mcp", "headers": {"X-Api-Key": "${KEY}"}}, False),
         ({"url": "https://mcp.example.com/mcp", "auth": {"type": "oauth"}}, False),
         ({"url": "https://mcp.example.com/mcp", "auth": "none"}, True),
@@ -225,7 +246,9 @@ NO_AUTH_MESSAGE = 'Remote MCP server "{}" declares no auth headers and no domain
 def test_mcp009_in_config_points_at_the_url() -> None:
     found = findings(transport.unauthenticated_servers, config(TRANSPORT_CONFIG))
     assert found == [
-        finding_at(TRANSPORT_CONFIG, MCP009, 3, "http://mcp.internal", NO_AUTH_MESSAGE.format("remote"))
+        finding_at(
+            TRANSPORT_CONFIG, MCP009, 3, "http://mcp.internal", NO_AUTH_MESSAGE.format("remote")
+        )
     ]
 
 
@@ -235,7 +258,8 @@ def test_mcp009_in_config_points_at_the_url() -> None:
         '{"authors": [{"name": "Raj Shah", "url": "https://github.com/rajshah001"}]}',
         '{"environment": {"API_URL": "http://api.internal:8080"}}',
         '{"api": {"url": "https://x.example.com"}}',
-        '{"servers": {"us-east": {"url": "https://x.example.com", "headers": {"Authorization": "Bearer t"}}}}',
+        '{"servers": {"us-east": {"url": "https://x.example.com", "headers": '
+        '{"Authorization": "Bearer t"}}}}',
     ],
 )
 def test_mcp009_ignores_mappings_that_are_not_mcp_servers(text: str) -> None:

@@ -18,7 +18,7 @@ from mcp_guard import __version__
 from mcp_guard.models import TOOL_NAME, FailOn, ScanReport
 from mcp_guard.output import new_console, render, render_rules, render_terminal_report
 from mcp_guard.output.terminal import render_terminal_rules, summary_line
-from mcp_guard.rules import RULES, RULE_IDS, parse_rule_ids
+from mcp_guard.rules import RULE_IDS, RULES, parse_rule_ids
 from mcp_guard.scan import scan as run_scan
 
 EXIT_USAGE = 2
@@ -58,7 +58,7 @@ def main(
         False, "--version", callback=_version, is_eager=True, help="Show the version and exit."
     ),
 ) -> None:
-    """Audit MCP servers and AI agent configs for secrets, unsafe permissions and injection sinks."""
+    """Audit MCP servers and agent configs for secrets, unsafe permissions and injection sinks."""
 
 
 def _rule_selector(option: str) -> Callable[[list[str]], list[str]]:
@@ -135,14 +135,17 @@ def scan(
             "use either --rules or --ignore-rules, not both",
             param_hint="'--rules' / '--ignore-rules'",
         )
-    if skip:
-        selection = [rule_id for rule_id in RULE_IDS if rule_id not in skip]
-    else:
-        selection = only or None
     target = _scanned_path(path)
-    report = run_scan(target, excludes=exclude, rules=selection, fail_on=fail_on)
+    report = run_scan(target, excludes=exclude, rules=_selection(only, skip), fail_on=fail_on)
     _emit(report, fmt, _report_file(output))
     raise typer.Exit(report.exit_code())
+
+
+def _selection(only: list[str], skip: list[str]) -> list[str] | None:
+    """Rule ids to run; ``None`` means every built-in rule."""
+    if skip:
+        return [rule_id for rule_id in RULE_IDS if rule_id not in skip]
+    return only or None
 
 
 def _scanned_path(value: str) -> Path:

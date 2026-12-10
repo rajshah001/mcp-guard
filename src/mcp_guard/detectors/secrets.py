@@ -14,11 +14,11 @@ import binascii
 import math
 import re
 from collections import Counter
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterator
 from dataclasses import dataclass
 
-from mcp_guard.analysis.jstokens import STR, TMPL, Token
 from mcp_guard.analysis.js import JsContext, is_module_specifier, value_key
+from mcp_guard.analysis.jstokens import STR, TMPL, Token
 from mcp_guard.analysis.python import PyContext, call_trail, string_constants
 from mcp_guard.config import ConfigContext, camel
 from mcp_guard.detectors.base import Draft

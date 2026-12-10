@@ -55,7 +55,9 @@ IGNORED_FILES = frozenset(
 CONFIG_SUFFIXES = {"json": (".json", ".jsonc"), "yaml": (".yaml", ".yml"), "toml": (".toml",)}
 PYTHON_SUFFIXES = frozenset({".py", ".pyi"})
 JAVASCRIPT_SUFFIXES = frozenset({".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts"})
-SCANNABLE_SUFFIXES = frozenset().union(*CONFIG_SUFFIXES.values()) | PYTHON_SUFFIXES | JAVASCRIPT_SUFFIXES
+SCANNABLE_SUFFIXES = (
+    frozenset().union(*CONFIG_SUFFIXES.values()) | PYTHON_SUFFIXES | JAVASCRIPT_SUFFIXES
+)
 
 
 @dataclass(frozen=True)

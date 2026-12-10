@@ -1,4 +1,4 @@
-"""Building blocks of the source analysis: the JS/TS tokenizer, its helpers, the Python AST helpers."""
+"""Building blocks of the source analysis: JS/TS tokenizer, its helpers, Python AST helpers."""
 
 from __future__ import annotations
 
@@ -6,16 +6,15 @@ import ast
 
 import pytest
 
-from mcp_guard.analysis import call_trail, parse_python
-from mcp_guard.analysis.jstokens import IDENT, NUM, PUNCT, REGEX, STR, TMPL, tokenize
+from mcp_guard.analysis import call_trail
 from mcp_guard.analysis.js import (
     call_open,
     is_module_specifier,
     member_chain,
     module_bindings,
-    pair_brackets,
     value_key,
 )
+from mcp_guard.analysis.jstokens import IDENT, NUM, PUNCT, REGEX, STR, TMPL, tokenize
 from mcp_guard.analysis.python import is_guard_call
 from tests.helpers import javascript, python
 
@@ -50,7 +49,18 @@ def test_tokens_carry_their_kind_decoded_value_and_position() -> None:
 
 def test_comments_and_whitespace_are_dropped() -> None:
     tokens = tokenize("const a = 1; // trailing\n/* multi\n   line */ const b = 2;\n")
-    assert [token.value for token in tokens] == ["const", "a", "=", "1", ";", "const", "b", "=", "2", ";"]
+    assert [token.value for token in tokens] == [
+        "const",
+        "a",
+        "=",
+        "1",
+        ";",
+        "const",
+        "b",
+        "=",
+        "2",
+        ";",
+    ]
     assert tokens[5].line == 3, "the token after the block comment is on the third line"
 
 
@@ -73,7 +83,12 @@ def test_division_is_not_read_as_a_regex() -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["if (x) /re/.test(y)", "const r = /https?:\\/\\//;", "return /^a|b$/g;", "const { a } = x; /re/.exec(s);"],
+    [
+        "if (x) /re/.test(y)",
+        "const r = /https?:\\/\\//;",
+        "return /^a|b$/g;",
+        "const { a } = x; /re/.exec(s);",
+    ],
 )
 def test_regexes_are_single_tokens(source: str) -> None:
     kinds = [token.kind for token in tokenize(source)]
@@ -84,14 +99,35 @@ def test_closing_parenthesis_remembers_what_precedes_its_open() -> None:
     tokens = tokenize("if (x) run(); (a + b);")
     assert (tokens[3].value, tokens[3].head) == (")", "if")
     assert (tokens[6].value, tokens[6].head) == (")", "run")
-    assert (tokens[-2].value, tokens[-2].head) == (")", ";"), "the head is any token, not only a name"
+    assert (tokens[-2].value, tokens[-2].head) == (")", ";"), (
+        "the head is any token, not only a name"
+    )
 
 
 def test_typescript_syntax_is_tokenized() -> None:
     tokens = tokenize("let endpoint: string = 'x'; obj?.a ?? b; run<string>(x);")
     assert [token.value for token in tokens] == [
-        "let", "endpoint", ":", "string", "=", "x", ";", "obj", "?.", "a", "??", "b", ";",
-        "run", "<", "string", ">", "(", "x", ")", ";",
+        "let",
+        "endpoint",
+        ":",
+        "string",
+        "=",
+        "x",
+        ";",
+        "obj",
+        "?.",
+        "a",
+        "??",
+        "b",
+        ";",
+        "run",
+        "<",
+        "string",
+        ">",
+        "(",
+        "x",
+        ")",
+        ";",
     ]
 
 
@@ -154,9 +190,16 @@ import type { Tool } from "typed-only";
 
 def test_value_key_names_what_a_string_literal_is_stored_under() -> None:
     source = 'const KEY = "x";\nprocess.env.TOKEN = "y";\nconst o = { apiKey: "z" };\n'
-    source += 'const t = process.env.TOKEN || "w";\nconst u = c ? name : "v";\nlet endpoint: string = "e";\nf("g");\n'
+    source += (
+        'const t = process.env.TOKEN || "w";\nconst u = c ? name : "v";\n'
+        'let endpoint: string = "e";\nf("g");\n'
+    )
     ctx = javascript(source)
-    named = {token.value: value_key(ctx.tokens, index) for index, token in enumerate(ctx.tokens) if token.kind == STR}
+    named = {
+        token.value: value_key(ctx.tokens, index)
+        for index, token in enumerate(ctx.tokens)
+        if token.kind == STR
+    }
     assert named == {
         "x": ("KEY", "assign"),
         "y": ("TOKEN", "assign"),
@@ -169,7 +212,9 @@ def test_value_key_names_what_a_string_literal_is_stored_under() -> None:
 
 
 def test_module_specifiers_are_recognised() -> None:
-    ctx = javascript('import x from "mod"; const y = require("mod2"); const z = await import("mod3");')
+    ctx = javascript(
+        'import x from "mod"; const y = require("mod2"); const z = await import("mod3");'
+    )
     specifiers = [
         token.value
         for index, token in enumerate(ctx.tokens)
@@ -194,13 +239,30 @@ def test_call_trail_is_the_last_component() -> None:
     tree = ast.parse("os.path.join(a)\neval(b)\nfactory().run(c)\ncalls[0]()\n")
     callees = [node.func for node in ast.walk(tree) if isinstance(node, ast.Call)]
     # ``factory()`` is a call of its own; ``calls[0]()`` has no dotted name at all.
-    assert sorted(call_trail(callee) or "" for callee in callees) == ["", "eval", "factory", "join", "run"]
+    assert sorted(call_trail(callee) or "" for callee in callees) == [
+        "",
+        "eval",
+        "factory",
+        "join",
+        "run",
+    ]
 
 
 @pytest.mark.parametrize(
     "trail",
-    ["resolve", "is_relative_to", "abspath", "validate_path", "resolve_inside_root", "assert_in_root",
-     "safe_join", "ensure_within_root", "check", "_check_path", "sanitize_filename"],
+    [
+        "resolve",
+        "is_relative_to",
+        "abspath",
+        "validate_path",
+        "resolve_inside_root",
+        "assert_in_root",
+        "safe_join",
+        "ensure_within_root",
+        "check",
+        "_check_path",
+        "sanitize_filename",
+    ],
 )
 def test_guard_calls(trail: str) -> None:
     assert is_guard_call(trail), trail

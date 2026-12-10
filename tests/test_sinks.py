@@ -27,7 +27,9 @@ asyncio.create_subprocess_shell("ls")
 subprocess.getoutput("ls")
 subprocess.check_output(f"cat {name}", shell=True)
 """
-    assert spots(sinks.python_command_injection, python(source)) == on(MCP010, 7, 8, 9, 10, 11, 12, 13, 14, 15)
+    assert spots(sinks.python_command_injection, python(source)) == on(
+        MCP010, 7, 8, 9, 10, 11, 12, 13, 14, 15
+    )
 
 
 def test_mcp010_leaves_argument_lists_and_unrelated_names_alone() -> None:
@@ -61,7 +63,7 @@ def run(cmd: str) -> str:
 # --------------------------------------------------------------------------- MCP012 (Python)
 
 
-def test_mcp012_reports_tool_input_reaching_file_operations() -> None:
+def test_mcp012_python_reports_tool_input_reaching_file_operations() -> None:
     source = """import os
 from pathlib import Path
 mcp = FastMCP("x")
@@ -93,10 +95,12 @@ def plain(fp):
     return Path(fp).read_bytes()
 mcp.add_tool(plain)
 """
-    assert spots(sinks.python_path_traversal, python(source)) == on(MCP012, 7, 11, 14, 17, 21, 24, 25, 29)
+    assert spots(sinks.python_path_traversal, python(source)) == on(
+        MCP012, 7, 11, 14, 17, 21, 24, 25, 29
+    )
 
 
-def test_mcp012_accepts_containment_checks_and_fixed_paths() -> None:
+def test_mcp012_python_accepts_containment_checks_and_fixed_paths() -> None:
     source = """import os
 from pathlib import Path
 @mcp.tool()
@@ -144,7 +148,9 @@ spawn(cmd, { shell: true });
 cp.spawn(cmd, [], { shell: true });
 execFile(cmd, { shell: true });
 """
-    assert spots(sinks.js_command_injection, javascript(source)) == on(MCP011, 6, 7, 8, 9, 10, 11, 12, 13)
+    assert spots(sinks.js_command_injection, javascript(source)) == on(
+        MCP011, 6, 7, 8, 9, 10, 11, 12, 13
+    )
 
 
 def test_mcp011_leaves_fixed_commands_and_argument_arrays_alone() -> None:
@@ -175,7 +181,7 @@ def test_mcp011_names_the_import_alias() -> None:
 # --------------------------------------------------------------------------- MCP012 (JS/TS)
 
 
-def test_mcp012_reports_tool_input_reaching_file_operations() -> None:
+def test_mcp012_js_reports_tool_input_reaching_file_operations() -> None:
     source = """import fs from "fs";
 import { readFileSync, readFile } from "fs";
 import path from "path";
@@ -191,7 +197,7 @@ server.registerTool("open", {}, async ({ p }) => fs.openSync(p, "r"));
     assert spots(sinks.js_path_traversal, javascript(source)) == on(MCP012, 5, 6, 7, 8, 9, 10, 11)
 
 
-def test_mcp012_accepts_containment_checks_and_fixed_paths() -> None:
+def test_mcp012_js_accepts_containment_checks_and_fixed_paths() -> None:
     source = """import fs from "fs";
 import { readFileSync } from "fs";
 import path from "path";

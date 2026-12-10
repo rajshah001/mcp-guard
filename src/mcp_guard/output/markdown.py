@@ -40,8 +40,9 @@ def report_markdown(report: ScanReport) -> str:
         for finding in report.findings:
             # A pipe would end the cell even inside the code span (GFM tables).
             name = finding.file.replace("|", "\\|")
+            location = f"`{name}:{finding.line}:{finding.col}`"
             lines.append(
-                f"| {_LABEL[finding.severity]} | {finding.rule_id} | `{name}:{finding.line}:{finding.col}` "
+                f"| {_LABEL[finding.severity]} | {finding.rule_id} | {location} "
                 f"| {_cell(finding.message)} | {_cell(finding.remediation or '')} |"
             )
         lines.append("")

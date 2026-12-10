@@ -161,7 +161,21 @@ BYPASS_FLAGS = frozenset(
 _SERVER_COLLECTIONS = frozenset({"mcpservers", "servers", "mcp", "mcpserver", "toolservers"})
 _ARGUMENT_KEYS = frozenset({"args", "arguments", "cmd", "command", "extraargs", "dockerargs"})
 _COMMAND_KEYS = frozenset({"command", "cmd", "entrypoint", "exec", "run", "bin"})
-_SHELL_WORDS = frozenset({"shell", "bash", "zsh", "sh", "exec", "execute", "command", "cmd", "terminal", "powershell", "pwsh"})
+_SHELL_WORDS = frozenset(
+    {
+        "shell",
+        "bash",
+        "zsh",
+        "sh",
+        "exec",
+        "execute",
+        "command",
+        "cmd",
+        "terminal",
+        "powershell",
+        "pwsh",
+    }
+)
 _WRITE_WORDS = frozenset(
     {
         "write",

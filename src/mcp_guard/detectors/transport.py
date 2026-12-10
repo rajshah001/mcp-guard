@@ -110,7 +110,10 @@ def insecure_transport_in_js(ctx: JsContext) -> Iterator[Draft]:
 
 def _message(value: str, host: str) -> str:
     scheme = value.strip().split("://", 1)[0].lower()
-    return f'Non-TLS remote MCP endpoint "{scheme}://{host}": traffic, including tokens, is sent in plaintext'
+    return (
+        f'Non-TLS remote MCP endpoint "{scheme}://{host}": '
+        "traffic, including tokens, is sent in plaintext"
+    )
 
 
 # --------------------------------------------------------------------------- MCP008
@@ -181,7 +184,11 @@ _PYTHON_VALUE_FLAGS = frozenset(
 )
 _NPM = _Runner("npm", _NPM_VALUE_FLAGS, frozenset({"-p", "--package"}))
 _BUN = _Runner("npm", frozenset({"--cwd", "--cache-dir", "--install"}), frozenset())
-_DLX = _Runner("npm", frozenset({"--package", "-p", "--reporter", "--loglevel"}), frozenset({"--package", "-p"}))
+_DLX = _Runner(
+    "npm",
+    frozenset({"--package", "-p", "--reporter", "--loglevel"}),
+    frozenset({"--package", "-p"}),
+)
 _UVX = _Runner("python", _PYTHON_VALUE_FLAGS, frozenset({"--from"}))
 _PIPX = _Runner("python", _PYTHON_VALUE_FLAGS, frozenset({"--spec"}))
 
@@ -205,7 +212,9 @@ _SHELLS = frozenset({"sh", "bash", "zsh", "dash", "ksh"})
 _SHELL_COMMAND_FLAGS = ("-c", "-lc", "-ic", "-ec")
 _WINDOWS_SHELLS = frozenset({"cmd", "powershell", "pwsh"})
 _NPM_PIN = re.compile(r"^(?:npm:)?(?:@[\w.-]+/)?[\w.+-]+@v?\d+\.\d+\.\d+(?:[-+][\w.-]+)?$")
-_PY_PIN = re.compile(r"^([A-Za-z0-9][A-Za-z0-9._-]*)(?:\[[^\]]*\])?(?:(==|===|@|~=|>=|<=|!=|=|>|<)\s*([^,;\s]+))?")
+_PY_PIN = re.compile(
+    r"^([A-Za-z0-9][A-Za-z0-9._-]*)(?:\[[^\]]*\])?(?:(==|===|@|~=|>=|<=|!=|=|>|<)\s*([^,;\s]+))?"
+)
 _MAX_UNWRAP = 3
 
 
@@ -289,7 +298,11 @@ def _check(rest: list[str], runner: str, spec: _Runner) -> Unpinned | None:
                     index += 1
             elif name in spec.value_flags:
                 index += 1
-            elif name.startswith("--") and index + 1 < len(rest) and not rest[index + 1].startswith("-"):
+            elif (
+                name.startswith("--")
+                and index + 1 < len(rest)
+                and not rest[index + 1].startswith("-")
+            ):
                 index += 1  # unknown long flag: treat the next word as its value
             index += 1
             continue
@@ -313,7 +326,9 @@ def _npm_version(spec: str) -> str:
 
 
 def _pin_status(spec: str, style: str) -> tuple[bool, str]:
-    if spec.startswith((".", "/", "file:", "http:", "https:", "git", "github:", "bitbucket:", "link:")):
+    if spec.startswith(
+        (".", "/", "file:", "http:", "https:", "git", "github:", "bitbucket:", "link:")
+    ):
         return True, "explicit source"
     if style == "npm":
         if "#" in spec:
@@ -327,7 +342,7 @@ def _pin_status(spec: str, style: str) -> tuple[bool, str]:
     match = _PY_PIN.match(spec)
     if match is None:
         return True, "explicit source"
-    name, operator, version = match.groups()
+    _, operator, version = match.groups()
     if operator is None:
         return False, "no version pin"
     if operator in ("==", "===", "@") and not re.search(r"[*!]", version):
@@ -382,11 +397,7 @@ def _argument_leaf(leaves: Sequence[Leaf], node: DictNode, package: str) -> Leaf
     """The leaf holding ``package`` among the arguments of the ``node`` mapping."""
     prefix = node.path
     return next(
-        (
-            leaf
-            for leaf in leaves
-            if leaf.value == package and leaf.path[: len(prefix)] == prefix
-        ),
+        (leaf for leaf in leaves if leaf.value == package and leaf.path[: len(prefix)] == prefix),
         None,
     )
 
@@ -443,7 +454,9 @@ _SERVER_CONTAINERS = frozenset(
 )
 """Tables whose entries each define one server, e.g. ``mcpServers`` in Claude Desktop."""
 _TRANSPORT_KEYS = frozenset({"protocol", "transport", "type"})
-_REMOTE_TRANSPORTS = frozenset({"http", "https", "sse", "streamable-http", "streamablehttp", "websocket", "ws", "wss"})
+_REMOTE_TRANSPORTS = frozenset(
+    {"http", "https", "sse", "streamable-http", "streamablehttp", "websocket", "ws", "wss"}
+)
 
 
 def remote_endpoint(value: str) -> str | None:
@@ -505,9 +518,12 @@ def _has_auth(entry: dict) -> bool:
             if value is False or value is None:
                 continue
             return True
-        if normalized == "headers" and isinstance(value, dict):
-            if any(norm(str(name)) in _AUTH_HEADERS for name in value):
-                return True
+        if (
+            normalized == "headers"
+            and isinstance(value, dict)
+            and any(norm(str(name)) in _AUTH_HEADERS for name in value)
+        ):
+            return True
     return False
 
 

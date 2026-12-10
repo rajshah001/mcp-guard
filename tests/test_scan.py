@@ -1,4 +1,4 @@
-"""File discovery and the scan pipeline: what gets scanned, and what happens when things go wrong."""
+"""File discovery and the scan pipeline: what gets scanned, and what happens when things fail."""
 
 from __future__ import annotations
 
@@ -27,7 +27,20 @@ def write(root: Path, relative: str, content: str = "x = 1\n") -> Path:
 
 
 def test_discover_lists_scannable_files_sorted_and_classified(tmp_path: Path) -> None:
-    for name in ("b.yaml", "a.json", "c.yml", "d.toml", "e.py", "f.ts", "g.js", "h.tsx", "i.mjs", "j.pyi", "k.jsonc", "l.cts"):
+    for name in (
+        "b.yaml",
+        "a.json",
+        "c.yml",
+        "d.toml",
+        "e.py",
+        "f.ts",
+        "g.js",
+        "h.tsx",
+        "i.mjs",
+        "j.pyi",
+        "k.jsonc",
+        "l.cts",
+    ):
         write(tmp_path, name)
     assert [(target.rel, target.kind, target.fmt) for target in discover(tmp_path)] == [
         ("a.json", "config", "json"),
@@ -82,16 +95,40 @@ def test_discover_scans_a_single_file_even_with_an_unknown_suffix(tmp_path: Path
 
 
 def test_discover_honours_excludes(tmp_path: Path) -> None:
-    for name in ("keep.py", "skip.test.ts", "fixtures/a.py", "generated/b.py", "deep/fixtures/c.py"):
+    for name in (
+        "keep.py",
+        "skip.test.ts",
+        "fixtures/a.py",
+        "generated/b.py",
+        "deep/fixtures/c.py",
+    ):
         write(tmp_path, name)
 
     def names(*excludes: str) -> list[str]:
         return [target.rel for target in discover(tmp_path, excludes)]
 
-    assert names() == ["keep.py", "skip.test.ts", "deep/fixtures/c.py", "fixtures/a.py", "generated/b.py"]
-    assert names("*.test.ts") == ["keep.py", "deep/fixtures/c.py", "fixtures/a.py", "generated/b.py"]
-    assert names("fixtures/*") == ["keep.py", "skip.test.ts", "deep/fixtures/c.py", "generated/b.py"]
-    assert names("fixtures") == ["keep.py", "skip.test.ts", "generated/b.py"], "a directory name excludes the tree"
+    assert names() == [
+        "keep.py",
+        "skip.test.ts",
+        "deep/fixtures/c.py",
+        "fixtures/a.py",
+        "generated/b.py",
+    ]
+    assert names("*.test.ts") == [
+        "keep.py",
+        "deep/fixtures/c.py",
+        "fixtures/a.py",
+        "generated/b.py",
+    ]
+    assert names("fixtures/*") == [
+        "keep.py",
+        "skip.test.ts",
+        "deep/fixtures/c.py",
+        "generated/b.py",
+    ]
+    assert names("fixtures") == ["keep.py", "skip.test.ts", "generated/b.py"], (
+        "a directory name excludes the tree"
+    )
 
 
 @pytest.mark.parametrize(
@@ -145,16 +182,24 @@ def test_scan_of_a_single_file(tmp_path: Path) -> None:
     path = write(tmp_path, "config.json", '{"permissions": {"allow": ["*"]}}')
     report = scan(path)
     assert report.files_scanned == 1
-    assert [(finding.file, finding.rule_id) for finding in report.findings] == [(str(path), "MCP001")]
+    assert [(finding.file, finding.rule_id) for finding in report.findings] == [
+        (str(path), "MCP001")
+    ]
 
 
 def test_scan_of_an_empty_directory_is_clean(tmp_path: Path) -> None:
     report = scan(tmp_path)
-    assert (report.files_scanned, report.findings, report.warnings, report.exit_code()) == (0, [], [], 0)
+    assert (report.files_scanned, report.findings, report.warnings, report.exit_code()) == (
+        0,
+        [],
+        [],
+        0,
+    )
 
 
 def test_rules_argument_restricts_the_run(tmp_path: Path) -> None:
-    write(tmp_path, "mcp.json", '{"permissions": {"allow": ["*"]}, "mcpServers": {"a": {"command": "npx", "args": ["-y", "pkg"]}}}')
+    config_text = '{"permissions": {"allow": ["*"]}, "mcpServers": {"a": {"command": "npx", '
+    write(tmp_path, "mcp.json", config_text + '"args": ["-y", "pkg"]}}}')
     report = scan(tmp_path, rules=["MCP008", "MCP001"])
     assert report.rule_ids == ["MCP001", "MCP008"], "enabled rules are listed in catalog order"
     assert sorted(finding.rule_id for finding in report.findings) == ["MCP001", "MCP008"]
@@ -179,22 +224,32 @@ def test_a_leading_byte_order_mark_does_not_break_parsing(tmp_path: Path) -> Non
 
 
 def test_an_unparsable_config_is_reported_and_still_gets_the_text_rules(tmp_path: Path) -> None:
-    write(tmp_path, "broken.json", '{\n  "AWS_ACCESS_KEY_ID": "AKIAIOSFODNN7EXAMPLE",,\n  "x": ,\n}\n')
+    write(
+        tmp_path, "broken.json", '{\n  "AWS_ACCESS_KEY_ID": "AKIAIOSFODNN7EXAMPLE",,\n  "x": ,\n}\n'
+    )
     report = scan(tmp_path)
     record = report.files[0]
     assert record.parsed is False
     assert "invalid JSON" in record.detail
-    assert [finding.rule_id for finding in report.findings] == ["MCP004"], "MCP001 needs the parsed tree"
+    assert [finding.rule_id for finding in report.findings] == ["MCP004"], (
+        "MCP001 needs the parsed tree"
+    )
     [warning] = report.warnings
     assert warning.startswith("broken.json: could not analyze as config (invalid JSON")
     assert warning.endswith("; only text-level rules were applied to it")
 
 
 def test_python_with_a_syntax_error_still_gets_the_text_rules(tmp_path: Path) -> None:
-    write(tmp_path, "broken.py", 'API_KEY = "k9Qw7zX2pL4mR8vB3nT6yH1jD5fG0c"\nAWS = "AKIAIOSFODNN7EXAMPLE"\ndef broken(:\n')
+    write(
+        tmp_path,
+        "broken.py",
+        'API_KEY = "k9Qw7zX2pL4mR8vB3nT6yH1jD5fG0c"\nAWS = "AKIAIOSFODNN7EXAMPLE"\ndef broken(:\n',
+    )
     report = scan(tmp_path)
     assert report.files[0].parsed is False
-    assert [finding.rule_id for finding in report.findings] == ["MCP004"], "MCP005 needs the syntax tree"
+    assert [finding.rule_id for finding in report.findings] == ["MCP004"], (
+        "MCP005 needs the syntax tree"
+    )
     assert any("could not analyze as python" in warning for warning in report.warnings)
 
 
