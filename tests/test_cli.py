@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -20,13 +21,26 @@ from tests.helpers import CLEAN, ROOT, VULNERABLE
 
 BOX = "\u256d"
 """Top-left corner of a Rich panel: machine-readable output must never contain it."""
-BORDER = "\u2502\u256d\u256e\u2570\u256f\u2500"
-"""Panel border characters of typer's error boxes."""
+BORDER = "\u256d\u256e\u2570\u256f\u2500\u2502"
+"""Corners and edges of typer's error panels: ╭ ╮ ╰ ╯ ─ and │.
+
+The bar matters: on an 80-column console the panel wraps the message and each
+continued line starts and ends with one.
+"""
+COLOUR = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
+"""Terminal colour codes. Typer adds them wherever ``GITHUB_ACTIONS`` is set."""
+
+
+def shown(text: str) -> str:
+    """``text`` as it reads on screen, without colour codes."""
+    return COLOUR.sub("", text)
 
 
 def unpanel(text: str) -> str:
-    """Error text without its panel border, as one logical line."""
-    return " ".join("".join(character for character in text if character not in BORDER).split())
+    """Error text without its panel border and colours, as one logical line."""
+    return " ".join(
+        "".join(character for character in shown(text) if character not in BORDER).split()
+    )
 
 
 USAGE_ERRORS = [
@@ -309,9 +323,9 @@ def test_bare_command_shows_help(cli: CliRunner) -> None:
 
 
 def test_scan_help_documents_every_flag(cli: CliRunner) -> None:
-    result = cli.invoke(app, ["scan", "--help"])
+    stdout = shown(cli.invoke(app, ["scan", "--help"]).stdout)
     for flag in ("--format", "--output", "--fail-on", "--exclude", "--rules", "--ignore-rules"):
-        assert flag in result.stdout
+        assert flag in stdout
     for choice in (
         "terminal",
         "json",
@@ -323,7 +337,7 @@ def test_scan_help_documents_every_flag(cli: CliRunner) -> None:
         "low",
         "none",
     ):
-        assert choice in result.stdout
+        assert choice in stdout
 
 
 # --------------------------------------------------------------------------- the real process

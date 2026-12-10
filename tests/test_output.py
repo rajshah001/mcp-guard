@@ -112,17 +112,19 @@ def test_rules_table_lists_every_rule() -> None:
         assert rule_id in text and rule.title in text and rule.severity.value.upper() in text
 
 
-@pytest.mark.parametrize("columns", [None, "100", "200"])
+@pytest.mark.parametrize(
+    ("columns", "expected"),
+    [(None, 160), ("", 160), ("0", 160), ("abc", 160), ("100", 100), ("200", 200)],
+)
 def test_new_console_is_the_terminal_width_or_a_wide_default(
-    monkeypatch, columns: str | None
+    monkeypatch, columns: str | None, expected: int
 ) -> None:
-    """Piped output is laid out 160 columns wide unless COLUMNS says otherwise."""
+    """Piped output is laid out 160 columns wide unless COLUMNS holds a usable width."""
     if columns is None:
         monkeypatch.delenv("COLUMNS", raising=False)
-        assert new_console(io.StringIO()).width == 160
     else:
         monkeypatch.setenv("COLUMNS", columns)
-        assert new_console(io.StringIO()).width == int(columns)
+    assert new_console(io.StringIO()).width == expected
 
 
 # --------------------------------------------------------------------------- JSON

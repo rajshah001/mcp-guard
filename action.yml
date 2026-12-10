@@ -91,6 +91,7 @@ runs:
 
     - name: Fail the job on findings
       if: ${{ steps.scan.outputs.exit-code != '0' }}
+      shell: bash
       env:
         EXIT_CODE: ${{ steps.scan.outputs.exit-code }}
       run: |

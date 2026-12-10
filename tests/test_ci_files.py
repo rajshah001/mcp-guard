@@ -45,6 +45,16 @@ def test_action_is_a_composite_installed_from_its_own_checkout() -> None:
     assert enforce["if"] == "${{ steps.scan.outputs.exit-code != '0' }}"
 
 
+def test_every_step_that_runs_a_script_declares_its_shell() -> None:
+    """GitHub refuses the whole action otherwise: "Required property is missing: shell"."""
+    steps = load(ACTION)["runs"]["steps"]
+    running = [step for step in steps if "run" in step]
+    assert len(running) == 3
+    assert {step["shell"] for step in running} == {"bash"}
+    for step in steps:
+        assert ("run" in step) != ("uses" in step), step["name"]
+
+
 def test_every_action_input_is_optional_documented_and_forwarded() -> None:
     action = load(ACTION)
     assert sorted(action["inputs"]) == sorted((*SCAN_INPUTS, "upload-sarif"))
