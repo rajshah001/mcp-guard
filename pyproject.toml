@@ -1,0 +1,82 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "mcp-guard"
+dynamic = ["version"]
+description = "Static and config security auditor for MCP servers and AI agent configs: hardcoded secrets, wildcard permissions, injection sinks and tool poisoning, with SARIF 2.1.0 export."
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [{ name = "Raj Shah" }]
+keywords = [
+    "mcp",
+    "model-context-protocol",
+    "ai-security",
+    "devsecops",
+    "static-analysis",
+    "sarif",
+    "prompt-injection",
+    "supply-chain",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Information Technology",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Security",
+    "Topic :: Software Development :: Quality Assurance",
+]
+dependencies = [
+    "typer>=0.12",
+    "rich>=13.0",
+    "pydantic>=2.5",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.5",
+]
+
+[project.scripts]
+mcp-guard = "mcp_guard.cli:app"
+
+[project.urls]
+Homepage = "https://github.com/rajshah001/mcp-guard"
+Repository = "https://github.com/rajshah001/mcp-guard"
+Issues = "https://github.com/rajshah001/mcp-guard/issues"
+
+[tool.hatch.version]
+path = "src/mcp_guard/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/mcp_guard"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+extend-exclude = [".venv"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "C4", "RUF"]
+ignore = [
+    "B905", # zip(strict=) is not always the right semantic
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Typer's idiomatic `x = typer.Option(...)` lives in argument defaults (B008).
+"src/mcp_guard/cli.py" = ["B008"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["typer.Option", "typer.Argument"]
