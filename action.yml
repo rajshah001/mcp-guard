@@ -1,0 +1,98 @@
+name: mcp-guard
+description: Audit MCP servers and AI agent configs for hardcoded secrets, wildcard permissions, injection sinks and tool poisoning.
+author: Raj Shah
+
+branding:
+  icon: shield
+  color: blue
+
+inputs:
+  path:
+    description: File or directory to scan, relative to the repository root.
+    required: false
+    default: "."
+  fail-on:
+    description: Exit with code 1 when a finding has this severity or higher (critical, high, medium, low or none).
+    required: false
+    default: "high"
+  rules:
+    description: Comma-separated rule IDs to run. Leave empty to run every rule.
+    required: false
+    default: ""
+  ignore-rules:
+    description: Comma-separated rule IDs to disable.
+    required: false
+    default: ""
+  exclude:
+    description: Space-separated glob patterns to skip, relative to `path` (for example "fixtures/* *.generated.ts").
+    required: false
+    default: ""
+  sarif-file:
+    description: Where to write the SARIF report, relative to the working directory.
+    required: false
+    default: "mcp-guard.sarif"
+  upload-sarif:
+    description: Upload the SARIF report to GitHub Code Scanning ("true" or "false").
+    required: false
+    default: "true"
+
+outputs:
+  exit-code:
+    description: Exit code of the scan - 0 no findings at or above the threshold, 1 findings found, 2 invalid input.
+    value: ${{ steps.scan.outputs.exit-code }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install mcp-guard
+      shell: bash
+      run: |
+        if [ "$RUNNER_OS" = "Windows" ]; then
+          echo "::error::mcp-guard runs on Ubuntu and macOS runners only."
+          exit 1
+        fi
+        # Whatever `python` the job provides (setup-python puts its version first).
+        python=$(command -v python || command -v python3)
+        "$python" -m venv "$RUNNER_TEMP/mcp-guard-venv"
+        "$RUNNER_TEMP/mcp-guard-venv/bin/python" -m pip install --disable-pip-version-check --quiet "$GITHUB_ACTION_PATH"
+
+    # Inputs reach the script through environment variables only, so a value
+    # such as `${{ github.event.pull_request.title }}` can never run as code.
+    - name: Scan
+      id: scan
+      shell: bash
+      env:
+        MCP_GUARD: ${{ runner.temp }}/mcp-guard-venv/bin/mcp-guard
+        SCAN_PATH: ${{ inputs.path }}
+        FAIL_ON: ${{ inputs.fail-on }}
+        RULES: ${{ inputs.rules }}
+        IGNORE_RULES: ${{ inputs.ignore-rules }}
+        EXCLUDE: ${{ inputs.exclude }}
+        SARIF_FILE: ${{ inputs.sarif-file }}
+      run: |
+        args=(--fail-on "$FAIL_ON" --format sarif --output "$SARIF_FILE")
+        [ -n "$RULES" ] && args+=(--rules "$RULES")
+        [ -n "$IGNORE_RULES" ] && args+=(--ignore-rules "$IGNORE_RULES")
+        for pattern in $EXCLUDE; do args+=(--exclude "$pattern"); done
+        status=0
+        "$MCP_GUARD" scan "$SCAN_PATH" "${args[@]}" || status=$?
+        echo "exit-code=$status" >> "$GITHUB_OUTPUT"
+
+    # Needs `permissions: security-events: write` in the calling workflow. It is
+    # best effort: on fork pull requests and without code scanning it cannot
+    # upload, but the scan verdict below still gates the job.
+    - name: Upload SARIF to Code Scanning
+      if: ${{ inputs.upload-sarif == 'true' && steps.scan.outputs.exit-code != '2' }}
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: ${{ inputs.sarif-file }}
+        category: mcp-guard
+      continue-on-error: true
+
+    - name: Fail the job on findings
+      if: ${{ steps.scan.outputs.exit-code != '0' }}
+      env:
+        EXIT_CODE: ${{ steps.scan.outputs.exit-code }}
+      run: |
+        echo "mcp-guard exited with code $EXIT_CODE (1 = findings at or above the threshold, 2 = invalid input)."
+        exit "$EXIT_CODE"

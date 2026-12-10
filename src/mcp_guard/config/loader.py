@@ -104,14 +104,18 @@ def walk_dicts(
             yield from walk_dicts(value, (*path, index), None)
 
 
-def norm(key: str) -> str:
-    """Normalise a config key: lowercase, without separators (``base_url`` -> ``baseurl``)."""
-    return re.sub(r"[^a-z0-9]", "", key.lower())
+def norm(key: object) -> str:
+    """Normalise a config key: lowercase, without separators (``base_url`` -> ``baseurl``).
+
+    Keys are usually strings, but YAML also allows booleans and numbers
+    (``on:`` in every GitHub Actions workflow, ``1:``), so anything is accepted.
+    """
+    return re.sub(r"[^a-z0-9]", "", str(key).lower())
 
 
-def camel(key: str) -> str:
+def camel(key: object) -> str:
     """Normalise an identifier: camelCase and separators folded to snake_case."""
-    split = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", key).lower()
+    split = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", str(key)).lower()
     return re.sub(r"[^a-z0-9]+", "_", split).strip("_")
 
 

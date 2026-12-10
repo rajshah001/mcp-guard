@@ -120,6 +120,15 @@ def test_yaml_subset_reads_top_level_sequences_and_empty_values() -> None:
     assert parse_yaml("a:\n") == {"a": None}
 
 
+def test_yaml_subset_accepts_keys_that_are_not_strings() -> None:
+    """Every GitHub Actions workflow starts with ``on:``, which YAML 1.1 reads as ``True``."""
+    assert parse_yaml("on:\n  push:\n  pull_request:\n2: two\n~: null\n") == {
+        True: {"push": None, "pull_request": None},
+        2: "two",
+        None: None,
+    }
+
+
 @pytest.mark.parametrize(
     ("text", "reason"),
     [
@@ -210,6 +219,18 @@ def test_walk_dicts_yields_every_mapping_outermost_first() -> None:
     ],
 )
 def test_key_normalisers(key: str, normalized: str, snake: str) -> None:
+    assert norm(key) == normalized
+    assert camel(key) == snake
+
+
+@pytest.mark.parametrize(
+    ("key", "normalized", "snake"),
+    [(True, "true", "true"), (False, "false", "false"), (7, "7", "7"), (None, "none", "none")],
+)
+def test_key_normalisers_accept_what_yaml_allows_as_a_key(
+    key: object, normalized: str, snake: str
+) -> None:
+    """YAML mappings may be keyed by booleans, numbers and null; none of them may crash a scan."""
     assert norm(key) == normalized
     assert camel(key) == snake
 

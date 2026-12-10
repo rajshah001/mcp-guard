@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install
+        run: python -m pip install -e ".[dev]"
+
+      - name: Lint
+        run: ruff check .
+
+      - name: Test
+        run: pytest -v
+
+      - name: Self-scan, the clean example passes
+        run: mcp-guard scan examples/clean --fail-on low
+
+      - name: Self-scan, the vulnerable example reports findings
+        run: |
+          status=0
+          mcp-guard scan examples/vulnerable || status=$?
+          test "$status" -eq 1
+
+  action:
+    name: GitHub Action
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # The action installs mcp-guard from its own checkout, so it can be
+      # exercised here exactly as other repositories will use it.
+      - name: A clean project passes
+        uses: ./
+        with:
+          path: examples/clean
+          fail-on: low
+          upload-sarif: false
+
+      - name: A vulnerable project fails
+        id: vulnerable
+        uses: ./
+        continue-on-error: true
+        with:
+          path: examples/vulnerable
+          upload-sarif: false
+          sarif-file: ${{ runner.temp }}/mcp-guard-vulnerable.sarif
+
+      - name: The action reported the findings
+        env:
+          OUTCOME: ${{ steps.vulnerable.outcome }}
+          EXIT_CODE: ${{ steps.vulnerable.outputs.exit-code }}
+        run: |
+          test "$OUTCOME" = "failure"
+          test "$EXIT_CODE" = "1"

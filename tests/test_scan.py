@@ -285,3 +285,40 @@ def test_long_source_lines_are_truncated_in_snippets(tmp_path: Path) -> None:
     assert snippet is not None
     assert snippet.endswith("...") and len(snippet) <= 160
     assert "hunter2-super-secret" not in snippet and "****" in snippet
+
+
+def test_yaml_keys_that_are_not_strings_do_not_crash_the_scan(tmp_path: Path) -> None:
+    """YAML 1.1 reads ``on:``, the trigger key of every GitHub Actions workflow, as ``True``."""
+    write(
+        tmp_path,
+        ".github/workflows/ci.yml",
+        """name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  test:
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - run: echo "${{ matrix.python-version }}"
+      - run: |
+          first line
+          second line
+        env:
+          DEBUG: yes
+""",
+    )
+    write(tmp_path, "odd.yml", "2: npx\ntrue:\n  command: npx\n  args: [-y, pkg]\n~: null\n")
+    report = scan(tmp_path)
+    assert sorted((Path(record.path).name, record.parsed) for record in report.files) == [
+        ("ci.yml", True),
+        ("odd.yml", True),
+    ]
+    assert not [finding for finding in report.findings if finding.file.endswith("ci.yml")]
+    # The unpinned runner below a boolean key is reported like any other.
+    assert [(finding.rule_id, Path(finding.file).name) for finding in report.findings] == [
+        ("MCP008", "odd.yml")
+    ]
