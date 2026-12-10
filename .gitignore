@@ -26,8 +26,10 @@ htmlcov/
 *.sarif
 mcp-guard-report.*
 
-# Antigravity build-status handshake file (kept in the workspace, updated after every push)
+# Antigravity build-status & internal brief files (kept locally, never pushed)
 /BUILD_STATUS.json
+/TASK_BRIEF.md
+/REVIEW_FEEDBACK.md
 
 # OS / editor
 .DS_Store
