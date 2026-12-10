@@ -6,8 +6,12 @@ fixture text, so nothing is counted by hand.
 
 from __future__ import annotations
 
+import inspect
+import sys
 from collections.abc import Callable
 from pathlib import Path
+
+from typer.testing import CliRunner
 
 from mcp_guard.analysis import JsContext, PyContext, build_js, parse_python
 from mcp_guard.config import ConfigContext, load_config
@@ -76,3 +80,21 @@ def on(rule: str, *line_numbers: int) -> list[tuple[str, int]]:
 def lines(detector: Callable, context: object) -> list[int]:
     """Sorted line numbers ``detector`` reports on ``context``."""
     return sorted(draft.line for draft in detector(context))
+
+
+def cli_runner() -> CliRunner:
+    """A runner that keeps stderr apart from stdout, whichever click typer uses.
+
+    Click 8.2 separates the two by default; earlier versions mix them unless
+    asked not to, and then ``result.stderr`` raises.
+    """
+    if "mix_stderr" in inspect.signature(CliRunner).parameters:
+        return CliRunner(mix_stderr=False)
+    return CliRunner()
+
+
+def console_script() -> Path:
+    """The ``mcp-guard`` program that installing the package creates."""
+    return Path(sys.executable).with_name(
+        "mcp-guard.exe" if sys.platform == "win32" else "mcp-guard"
+    )

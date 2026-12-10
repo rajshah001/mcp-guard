@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import re
+import subprocess
+import sys
 import tomllib
 from pathlib import Path
 
 import pytest
 
-from mcp_guard.config import ConfigParseError, parse_config
+from mcp_guard.config import parse_config
 from mcp_guard.scan import scan
 from tests.helpers import ROOT
 
@@ -18,11 +21,20 @@ SCAN_INPUTS = ("path", "fail-on", "rules", "ignore-rules", "exclude", "sarif-fil
 
 
 def load(relative: str) -> dict:
-    """Parse a repository YAML file with mcp-guard's own YAML reader."""
-    try:
-        return parse_config((ROOT / relative).read_text(encoding="utf-8"), "yaml")
-    except ConfigParseError as exc:
-        pytest.skip(f"{relative} uses YAML outside mcp-guard's subset: {exc}")
+    """Parse a repository YAML file with mcp-guard's own YAML reader.
+
+    A file the reader refuses fails the test and names the line. An indentation
+    slip in a manifest is worth catching here rather than on a runner, where
+    GitHub rejects the whole action.
+    """
+    return parse_config((ROOT / relative).read_text(encoding="utf-8"), "yaml")
+
+
+def requirements() -> list[str]:
+    """Every requirement of the package, runtime and development."""
+    with (ROOT / "pyproject.toml").open("rb") as handle:
+        project = tomllib.load(handle)["project"]
+    return project["dependencies"] + project["optional-dependencies"]["dev"]
 
 
 def scan_step(action: dict) -> dict:
@@ -111,6 +123,22 @@ def test_ci_tests_every_python_the_package_claims_to_support() -> None:
     matrix = load(WORKFLOW)["jobs"]["test"]["strategy"]["matrix"]["python-version"]
     assert claimed == matrix == ["3.11", "3.12", "3.13", "3.14"]
     assert project["requires-python"] == f">={claimed[0]}"
+
+
+def test_ci_installs_exactly_the_declared_lower_bounds() -> None:
+    """The lower bounds in pyproject.toml are only claims until a job installs them."""
+    steps = load(WORKFLOW)["jobs"]["oldest"]["steps"]
+    install = next(step for step in steps if "pyproject.toml" in step.get("run", ""))
+    assert "--no-deps" in install["run"], "the package must not pull newer versions in"
+    assert steps[-1]["run"].startswith("pytest")
+
+    # The job turns each bound into a pin; run that bit of the workflow for real.
+    script = re.search(r"<<'EOF'\n(.*?)\nEOF", install["run"], re.DOTALL)[1]
+    pins = subprocess.run(
+        [sys.executable, "-c", script], cwd=ROOT, capture_output=True, text=True, check=True
+    ).stdout.split()
+    assert all(">=" in requirement for requirement in requirements()), "the job assumes >= bounds"
+    assert pins == [requirement.replace(">=", "==") for requirement in requirements()]
 
 
 def test_ci_exercises_the_action_from_the_local_checkout() -> None:

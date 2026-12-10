@@ -22,9 +22,9 @@ jobs:
       matrix:
         python-version: ["3.11", "3.12", "3.13", "3.14"]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
 
@@ -46,11 +46,40 @@ jobs:
           mcp-guard scan examples/vulnerable || status=$?
           test "$status" -eq 1
 
+  oldest:
+    name: Oldest supported dependencies
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+
+      # The pins are read from pyproject.toml, so the lower bounds cannot drift
+      # from the versions exercised here.
+      - name: Install the oldest supported versions
+        run: |
+          pins=$(python - <<'EOF'
+          import tomllib
+
+          with open("pyproject.toml", "rb") as handle:
+              project = tomllib.load(handle)["project"]
+          requirements = project["dependencies"] + project["optional-dependencies"]["dev"]
+          print(" ".join(requirement.replace(">=", "==") for requirement in requirements))
+          EOF
+          )
+          python -m pip install --disable-pip-version-check $pins
+          python -m pip install --disable-pip-version-check --no-deps -e .
+
+      - name: Test
+        run: pytest -q
+
   action:
     name: GitHub Action
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # The action installs mcp-guard from its own checkout, so it can be
       # exercised here exactly as other repositories will use it.

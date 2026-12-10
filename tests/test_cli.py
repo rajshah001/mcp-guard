@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import os
 import re
 import subprocess
 import sys
@@ -17,7 +16,7 @@ from mcp_guard.cli import app
 from mcp_guard.models import FailOn
 from mcp_guard.rules import RULE_IDS
 from mcp_guard.scan import scan
-from tests.helpers import CLEAN, ROOT, VULNERABLE
+from tests.helpers import CLEAN, ROOT, VULNERABLE, cli_runner, console_script
 
 BOX = "\u256d"
 """Top-left corner of a Rich panel: machine-readable output must never contain it."""
@@ -60,7 +59,7 @@ USAGE_ERRORS = [
 
 @pytest.fixture
 def cli() -> CliRunner:
-    return CliRunner()
+    return cli_runner()
 
 
 # --------------------------------------------------------------------------- scan: exit codes
@@ -366,7 +365,7 @@ def test_module_entry_point_prints_the_version() -> None:
 
 
 def test_console_script_is_installed_by_the_package() -> None:
-    script = Path(sys.executable).with_name("mcp-guard.exe" if os.name == "nt" else "mcp-guard")
+    script = console_script()
     assert script.exists(), "the mcp-guard console script is created by `pip install -e .`"
     completed = subprocess.run(
         [str(script), "--version"], capture_output=True, text=True, check=False

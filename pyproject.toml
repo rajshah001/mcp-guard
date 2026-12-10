@@ -33,16 +33,18 @@ classifiers = [
     "Topic :: Security",
     "Topic :: Software Development :: Quality Assurance",
 ]
+# Each lower bound is the oldest release the test suite passes on; CI installs
+# exactly these versions on every push.
 dependencies = [
-    "typer>=0.12",
-    "rich>=13.0",
+    "typer>=0.15.4", # older ones either reject `str | None` or break with click 8.2+
+    "rich>=13.7.0", # 13.6 and older drop characters when folding East Asian wide text
     "pydantic>=2.5",
 ]
 
 [project.optional-dependencies]
 dev = [
     "pytest>=8.0",
-    "ruff>=0.5",
+    "ruff>=0.12.5", # older releases lint and format this code base differently
 ]
 
 [project.scripts]
