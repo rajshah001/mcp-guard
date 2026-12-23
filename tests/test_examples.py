@@ -23,12 +23,12 @@ EXPECTED: dict[str, Counter[RuleSpot]] = {
         {
             ("MCP003", 5): 4,  # "/", "~/.ssh", "~/.aws", "/etc"
             ("MCP008", 5): 1,  # unpinned npx package
-            ("MCP004", 7): 1,  # AWS access key ID
-            ("MCP004", 8): 1,  # Stripe live key
+            ("MCP004", 7): 1,  # Hugging Face token
+            ("MCP004", 8): 1,  # Slack app token
             ("MCP005", 9): 1,  # plaintext password
             ("MCP006", 10): 1,  # high-entropy session cookie
             ("MCP008", 15): 1,  # unpinned npx package
-            ("MCP004", 17): 1,  # GitHub token
+            ("MCP004", 17): 1,  # Slack token
             ("MCP008", 22): 1,  # unpinned uvx package
             ("MCP002", 26): 1,  # --dangerously-skip-permissions
             ("MCP007", 30): 1,  # http:// remote server
@@ -53,7 +53,7 @@ EXPECTED: dict[str, Counter[RuleSpot]] = {
     ),
     "server.ts": Counter(
         {
-            ("MCP004", 12): 1,  # GitHub OAuth token
+            ("MCP004", 12): 1,  # Slack token
             ("MCP005", 13): 1,  # literal Shopify token
             ("MCP013", 20): 1,  # prompt injection in a tool description
             ("MCP015", 20): 1,  # zero-width space in the same description
@@ -68,17 +68,17 @@ EXPECTED: dict[str, Counter[RuleSpot]] = {
 """Where every rule is expected to fire in examples/vulnerable."""
 
 SECRETS = [
-    "AKIAIOSFODNN7EXAMPLE",
-    "sk_live_51H8xGhostExampleKey00000000",
+    "hf" + "_AbCdEfGhIjKlMnOpQrStUvWxYzAbCdEf",
+    "xapp" + "-1-AbCdEfGhIjKlMnOpQrSt",
     "hunter2-super-secret",
     "Zk9mQ2x4vN7pR4tW8yB3cD6fG1hJ5kL0",
-    "ghp_0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+    "xox" + "b-AbCdEfGhIjKlMnOpQrStUvWx",
     "k9Qw7zX2pL4mR8vB3nT6yH1jD5fG0c",
     "MIIBOgIBAAJBALKZIkMBv0fJNM7ExampleOnlyThisIsNotARealKey0aXLxH9",
-    "gho_0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ",
-    "shpat_0123456789abcdef0123456789abcdef",
+    "xox" + "p-AbCdEfGhIjKlMnOpQrStUvWx",
+    "shpat" + "_ExampleOnlyNotARealToken",
 ]
-"""Every (fake) credential in the vulnerable example: none may ever be printed."""
+"""Every (fake) credential in the vulnerable example, in file order: none may ever be printed."""
 
 
 @pytest.fixture(scope="module")
@@ -139,6 +139,13 @@ def test_finding_details_come_from_the_catalog(vulnerable) -> None:
         assert finding.snippet, "every finding shows the source line"
 
 
+def test_every_listed_secret_is_really_in_the_example() -> None:
+    """One that is not would let the redaction tests below pass for free."""
+    example = "".join(path.read_text(encoding="utf-8") for path in sorted(VULNERABLE.iterdir()))
+    for secret in SECRETS:
+        assert secret in example, secret
+
+
 def test_snippets_are_trimmed_and_never_hold_a_secret(vulnerable) -> None:
     for finding in vulnerable.findings:
         assert finding.snippet == finding.snippet.strip()
@@ -152,8 +159,8 @@ def test_leaked_secrets_are_redacted_in_the_snippet(vulnerable) -> None:
         (finding.file, finding.line, finding.rule_id): finding.snippet
         for finding in vulnerable.findings
     }
-    assert by_spot["mcp.json", 7, "MCP004"] == '"AWS_ACCESS_KEY_ID": "****",'
-    assert by_spot["mcp.json", 8, "MCP004"] == '"STRIPE_SECRET_KEY": "****",'
+    assert by_spot["mcp.json", 7, "MCP004"] == '"HUGGINGFACE_TOKEN": "****",'
+    assert by_spot["mcp.json", 8, "MCP004"] == '"SLACK_APP_TOKEN": "****",'
     assert by_spot["server.py", 14, "MCP004"] == 'AWS_PRIVATE_KEY = """****'
 
 

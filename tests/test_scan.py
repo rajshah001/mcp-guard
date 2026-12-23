@@ -12,7 +12,7 @@ from mcp_guard import __version__
 from mcp_guard.models import FailOn
 from mcp_guard.scan import classify, discover, scan
 from mcp_guard.scan.scanner import MAX_FILE_BYTES
-from tests.helpers import ROOT
+from tests.helpers import AWS_KEY, ROOT
 
 
 def write(root: Path, relative: str, content: str = "x = 1\n") -> Path:
@@ -87,7 +87,7 @@ def test_discover_skips_ignored_directories_lock_files_and_unknown_types(tmp_pat
 
 
 def test_discover_scans_a_single_file_even_with_an_unknown_suffix(tmp_path: Path) -> None:
-    path = write(tmp_path, "notes.txt", "AWS_ACCESS_KEY_ID = AKIAIOSFODNN7EXAMPLE\n")
+    path = write(tmp_path, "notes.txt", f"AWS_ACCESS_KEY_ID = {AWS_KEY}\n")
     targets = discover(path)
     assert [(target.path, target.kind) for target in targets] == [(path, "text")]
     report = scan(path)
@@ -224,9 +224,7 @@ def test_a_leading_byte_order_mark_does_not_break_parsing(tmp_path: Path) -> Non
 
 
 def test_an_unparsable_config_is_reported_and_still_gets_the_text_rules(tmp_path: Path) -> None:
-    write(
-        tmp_path, "broken.json", '{\n  "AWS_ACCESS_KEY_ID": "AKIAIOSFODNN7EXAMPLE",,\n  "x": ,\n}\n'
-    )
+    write(tmp_path, "broken.json", '{\n  "AWS_ACCESS_KEY_ID": "' + AWS_KEY + '",,\n  "x": ,\n}\n')
     report = scan(tmp_path)
     record = report.files[0]
     assert record.parsed is False
@@ -243,7 +241,7 @@ def test_python_with_a_syntax_error_still_gets_the_text_rules(tmp_path: Path) ->
     write(
         tmp_path,
         "broken.py",
-        'API_KEY = "k9Qw7zX2pL4mR8vB3nT6yH1jD5fG0c"\nAWS = "AKIAIOSFODNN7EXAMPLE"\ndef broken(:\n',
+        'API_KEY = "k9Qw7zX2pL4mR8vB3nT6yH1jD5fG0c"\nAWS = "' + AWS_KEY + '"\ndef broken(:\n',
     )
     report = scan(tmp_path)
     assert report.files[0].parsed is False

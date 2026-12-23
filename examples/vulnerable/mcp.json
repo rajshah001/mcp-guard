@@ -4,17 +4,17 @@
       "command": "npx",
       "args": ["-y", "@modelcontextprotocol/server-filesystem", "/", "~/.ssh", "~/.aws", "/etc"],
       "env": {
-        "AWS_ACCESS_KEY_ID": "AKIAIOSFODNN7EXAMPLE",
-        "STRIPE_SECRET_KEY": "sk_live_51H8xGhostExampleKey00000000",
+        "HUGGINGFACE_TOKEN": "hf_AbCdEfGhIjKlMnOpQrStUvWxYzAbCdEf",
+        "SLACK_APP_TOKEN": "xapp-1-AbCdEfGhIjKlMnOpQrSt",
         "DB_PASSWORD": "hunter2-super-secret",
         "SESSION_COOKIE": "Zk9mQ2x4vN7pR4tW8yB3cD6fG1hJ5kL0"
       }
     },
-    "github": {
+    "slack": {
       "command": "npx",
-      "args": ["-y", "@modelcontextprotocol/server-github"],
+      "args": ["-y", "@modelcontextprotocol/server-slack"],
       "env": {
-        "GITHUB_PERSONAL_ACCESS_TOKEN": "ghp_0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+        "SLACK_BOT_TOKEN": "xoxb-AbCdEfGhIjKlMnOpQrStUvWx"
       }
     },
     "fetch": {

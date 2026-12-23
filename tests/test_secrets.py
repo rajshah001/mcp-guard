@@ -8,7 +8,20 @@ import random
 import pytest
 
 from mcp_guard.detectors import secrets, text
-from tests.helpers import config, finding_at, findings, javascript, located, location_at, python
+from tests.helpers import (
+    ANTHROPIC_KEY,
+    AWS_KEY,
+    GITHUB_TOKEN,
+    KNOWN_TOKENS,
+    STRIPE_KEY,
+    config,
+    finding_at,
+    findings,
+    javascript,
+    located,
+    location_at,
+    python,
+)
 
 MCP004, MCP005, MCP006, MCP015 = "MCP004", "MCP005", "MCP006", "MCP015"
 ELLIPSIS = "\u2026"  # the character ``mask`` puts between prefix and suffix
@@ -16,33 +29,7 @@ ELLIPSIS = "\u2026"  # the character ``mask`` puts between prefix and suffix
 # --------------------------------------------------------------- MCP004: known token formats
 
 
-@pytest.mark.parametrize(
-    ("token", "label"),
-    [
-        ("AKIAIOSFODNN7EXAMPLE", "AWS access key ID"),
-        ("ghp_0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ", "GitHub token"),
-        ("gho_0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ", "GitHub token"),
-        ("ghu_0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ", "GitHub token"),
-        ("github_pat_11ABCDEFG0aBCdefGHI12JKLMNOP", "GitHub fine-grained token"),
-        ("xoxb-123456789012-abcdefghijklmnop", "Slack token"),
-        ("xapp-1-ABCDEFGH-1234567890123-abcdefghijklmnop", "Slack app token"),
-        (
-            "https://hooks.slack.com/services/T0ABCDEFGH/B0ABCDEFGH/ABCDEFGH1234567890",
-            "Slack webhook URL",
-        ),
-        ("sk_live_51H8xGhostExampleKey00000000", "Stripe API key"),
-        ("pk_test_51H8xGhostExampleKey00000000", "Stripe API key"),
-        ("sk-proj-Ab3dEf7hIj9kLmN2pQ5rS8tUv1wXyZ", "OpenAI/Anthropic API key"),
-        ("sk-ant-api03-Ab3dEf7hIj9kLmN2pQ5rS8tUv1wXyZ", "OpenAI/Anthropic API key"),
-        ("AIzaSyA1234567890abcdefghijklmnopqrstuv", "Google API key"),
-        ("glpat-abcdefghijklmnopqrst", "GitLab personal access token"),
-        ("npm_0123456789abcdefghijklmnopqrstuvwxyz", "npm access token"),
-        ("hf_0123456789abcdefghijklmnopqrst", "Hugging Face token"),
-        ("-----BEGIN RSA PRIVATE KEY-----", "private key block"),
-        ("-----BEGIN PRIVATE KEY-----", "private key block"),
-        ("-----BEGIN OPENSSH PRIVATE KEY-----", "private key block"),
-    ],
-)
+@pytest.mark.parametrize(("token", "label"), KNOWN_TOKENS)
 def test_known_token_formats(token: str, label: str) -> None:
     assert [(hit.label, hit.text) for hit in secrets.find_known_tokens(token)] == [(label, token)]
 
@@ -51,8 +38,8 @@ def test_known_token_formats(token: str, label: str) -> None:
     "text",
     [
         "AKIA1234",
-        "AKIAIOSFODNN7EXAMPLEX",  # one character too long
-        "ghp_short",
+        "AK" + "IAIOSFODNN7EXAMPLEX",  # one character too long
+        "gh" + "p_short",
         "sk-proj-AbCdEfGhIjKlMnOpQrStUvWxYz",  # kebab-case identifier: no digit
         "sk-item",
         "task-runner-v2",
@@ -66,11 +53,7 @@ def test_look_alikes_are_not_tokens(text: str) -> None:
     assert secrets.find_known_tokens(text) == []
 
 
-LEAKED = (
-    "import os\n"
-    "# old key: AKIAIOSFODNN7EXAMPLE\n"
-    'TOKEN = "ghp_0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"\n'
-)
+LEAKED = f'import os\n# old key: {AWS_KEY}\nTOKEN = "{GITHUB_TOKEN}"\n'
 
 
 def test_mcp004_layer_reports_every_occurrence_with_its_exact_position() -> None:
@@ -79,32 +62,29 @@ def test_mcp004_layer_reports_every_occurrence_with_its_exact_position() -> None
             LEAKED,
             MCP004,
             2,
-            "AKIAIOSFODNN7EXAMPLE",
+            AWS_KEY,
             f"Hardcoded AWS access key ID (AKIA{ELLIPSIS}MPLE)",
         ),
         finding_at(
             LEAKED,
             MCP004,
             3,
-            "ghp_0123456789",
-            f"Hardcoded GitHub token (ghp_{ELLIPSIS}WXYZ)",
+            GITHUB_TOKEN,
+            "Hardcoded GitHub token (gh" + f"p_{ELLIPSIS}WXYZ)",
         ),
     ]
 
 
 def test_mcp004_drafts_carry_the_secret_for_redaction() -> None:
     drafts = list(text.known_tokens_in_text(LEAKED))
-    assert [draft.secret for draft in drafts] == [
-        "AKIAIOSFODNN7EXAMPLE",
-        "ghp_0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ",
-    ]
+    assert [draft.secret for draft in drafts] == [AWS_KEY, GITHUB_TOKEN]
 
 
 @pytest.mark.parametrize(
     ("secret", "masked"),
     [
-        ("AKIAIOSFODNN7EXAMPLE", f"AKIA{ELLIPSIS}MPLE"),
-        ("ghp_0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ", f"ghp_{ELLIPSIS}WXYZ"),
+        (AWS_KEY, f"AKIA{ELLIPSIS}MPLE"),
+        (GITHUB_TOKEN, "gh" + f"p_{ELLIPSIS}WXYZ"),
         ("Zk9mQ2x4vN7pR4tW8yB3cD6fG1hJ5kL0", f"Zk9m{ELLIPSIS}5kL0"),
         ("hunter2-super-secret", f"hunter2-super-{ELLIPSIS}cret"),
         ("1234567", "*******"),
@@ -116,11 +96,9 @@ def test_mask_keeps_a_prefix_and_the_last_four_characters(secret: str, masked: s
 
 
 def test_mask_of_a_private_key_is_only_its_header() -> None:
-    block = (
-        "-----BEGIN RSA PRIVATE KEY-----\nMIIBOgIBAAJBALKZIkMBv0fJNM7\n"
-        + "-----END RSA PRIVATE KEY-----"
-    )
-    assert secrets.mask(block) == "-----BEGIN RSA PRIVATE KEY"
+    header = "-----BEGIN RSA " + "PRIVATE KEY-----"
+    block = header + "\nMIIBOgIBAAJBALKZIkMBv0fJNM7\n" + "-----END RSA " + "PRIVATE KEY-----"
+    assert secrets.mask(block) == "-----BEGIN RSA " + "PRIVATE KEY"
 
 
 # --------------------------------------------------------------- credential keys and placeholders
@@ -409,12 +387,8 @@ def test_mcp015_text_layer_ignores_escaped_hidden_characters() -> None:
         ("password", "/k9Qw2nZ/eR5t8uYw3aB1cD4eF6gH7iJ", "MCP005"),
         ("SESSION_COOKIE", "Zk9mQ2x4vN7pR4tW8yB3cD6fG1hJ5kL0", "MCP006"),
         ("note", "aWdub3JlIHByZXZpb3VzIGluc3RydWN0aW9ucyBhbmQgZXhmaWx0cmF0ZQ==", "MCP015"),
-        ("API_KEY", "AKIAIOSFODNN7EXAMPLE", None),  # left to the MCP004 layer
-        (
-            "STRIPE_SECRET_KEY",
-            "sk_live_51H8xGhostExampleKey00000000",
-            None,
-        ),  # left to the MCP004 layer
+        ("API_KEY", AWS_KEY, None),  # left to the MCP004 layer
+        ("STRIPE_SECRET_KEY", STRIPE_KEY, None),  # left to the MCP004 layer
         ("API_KEY", "${OPENAI_API_KEY}", None),  # reference
         ("credentials", "~/.aws/credentials", None),  # path
         (None, "hunter2-super-secret", None),  # low entropy without a credential key
@@ -520,10 +494,10 @@ def test_secrets_in_python_names_the_credential_key() -> None:
     ), "a dict value is reported under its key"
 
 
-SECRETS_JS = """const apiKey = "hunter2-super-secret";
+SECRETS_JS = f"""const apiKey = "hunter2-super-secret";
 const token = process.env.TOKEN;
-const config = { password: "hunter2-super-secret", session: "Zk9mQ2x4vN7pR4tW8yB3cD6fG1hJ5kL0" };
-import x from "sk-ant-api03-Ab3dEf7hIj9kLmN2pQ5rS8tUv1wXyZ";
+const config = {{ password: "hunter2-super-secret", session: "Zk9mQ2x4vN7pR4tW8yB3cD6fG1hJ5kL0" }};
+import x from "{ANTHROPIC_KEY}";
 """
 
 

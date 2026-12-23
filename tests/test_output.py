@@ -19,7 +19,7 @@ from mcp_guard.output.sarif import MAX_RESULTS, SARIF_SCHEMA, to_sarif
 from mcp_guard.output.terminal import new_console, render_terminal_report, render_terminal_rules
 from mcp_guard.rules import RULE_IDS, RULES
 from mcp_guard.scan import scan
-from tests.helpers import CLEAN, VULNERABLE
+from tests.helpers import AWS_KEY, CLEAN, VULNERABLE
 
 SARIF_LEVEL = {"critical": "error", "high": "error", "medium": "warning", "low": "note"}
 
@@ -93,12 +93,12 @@ def test_terminal_report_of_a_clean_scan_passes(clean: ScanReport) -> None:
 def test_terminal_report_prints_warnings(tmp_path: Path) -> None:
     (tmp_path / "broken.json").write_text("{not json", encoding="utf-8")
     (tmp_path / "leaked.txt").write_text(
-        "AKIAIOSFODNN7EXAMPLE\n", encoding="utf-8"
+        AWS_KEY + "\n", encoding="utf-8"
     )  # unknown suffix: not scanned
-    (tmp_path / "leaked.py").write_text("AWS = 'AKIAIOSFODNN7EXAMPLE'\n", encoding="utf-8")
+    (tmp_path / "leaked.py").write_text(f"AWS = '{AWS_KEY}'\n", encoding="utf-8")
     flat, _ = rendered(scan(tmp_path))
     assert "warning: broken.json: could not analyze as config" in flat
-    assert "AKIAIOSFODNN7EXAMPLE" not in flat, "secrets are redacted in the terminal report too"
+    assert AWS_KEY not in flat, "secrets are redacted in the terminal report too"
 
 
 def test_rules_table_lists_every_rule() -> None:
@@ -360,7 +360,7 @@ def test_sarif_of_a_clean_scan_has_no_results(clean: ScanReport) -> None:
 
 def test_sarif_describes_only_the_enabled_rules(tmp_path: Path) -> None:
     (tmp_path / "mcp.json").write_text(
-        '{"AWS_ACCESS_KEY_ID": "AKIAIOSFODNN7EXAMPLE", "x": "**"}', encoding="utf-8"
+        f'{{"AWS_ACCESS_KEY_ID": "{AWS_KEY}", "x": "**"}}', encoding="utf-8"
     )
     log = to_sarif(scan(tmp_path, rules=["MCP004"]))
     run = log["runs"][0]
@@ -418,9 +418,7 @@ def test_sarif_fingerprints_are_stable_and_distinct() -> None:
 def test_sarif_uris_are_repository_relative_and_percent_encoded(
     tmp_path: Path, monkeypatch
 ) -> None:
-    (tmp_path / "a b.json").write_text(
-        '{"AWS_ACCESS_KEY_ID": "AKIAIOSFODNN7EXAMPLE"}', encoding="utf-8"
-    )
+    (tmp_path / "a b.json").write_text(f'{{"AWS_ACCESS_KEY_ID": "{AWS_KEY}"}}', encoding="utf-8")
     monkeypatch.chdir(tmp_path)
     [result] = to_sarif(scan(tmp_path))["runs"][0]["results"]
     assert result["locations"][0]["physicalLocation"]["artifactLocation"]["uri"] == "a%20b.json"

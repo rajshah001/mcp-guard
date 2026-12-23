@@ -10,13 +10,13 @@ import tomllib
 from mcp_guard.cli import app
 from mcp_guard.config import parse_config
 from mcp_guard.detectors import rule_coverage
-from mcp_guard.detectors.secrets import TOKEN_PATTERNS, find_known_tokens
+from mcp_guard.detectors.secrets import TOKEN_PATTERNS
 from mcp_guard.models import INFORMATION_URI
 from mcp_guard.output.sarif import to_sarif
 from mcp_guard.rules import RULES
 from mcp_guard.scan import scan
 from mcp_guard.scan.discovery import IGNORED_DIRECTORIES, SCANNABLE_SUFFIXES
-from tests.helpers import CLEAN, ROOT, VULNERABLE, cli_runner, console_script
+from tests.helpers import CLEAN, KNOWN_TOKENS, ROOT, VULNERABLE, cli_runner, console_script
 
 README = (ROOT / "README.md").read_text(encoding="utf-8")
 
@@ -107,14 +107,18 @@ def test_the_headline_counts_match_the_catalog() -> None:
     assert f"rules-{len(RULES)}-blue" in README, "the badge counts the rules too"
 
 
-def test_every_token_example_in_the_readme_is_detected_by_the_rule() -> None:
-    """The examples are made up, but each has to be something MCP004 really reports."""
+def test_every_token_format_in_the_readme_is_one_the_rule_reports() -> None:
+    """The list shows prefixes, never a whole token; each has to start a token MCP004 reports."""
     listed = re.findall(
-        r"^- \*\*(.+?)\*\* `([^`]+)`(?: — .*)?$", section("#### Known token formats"), re.M
+        r"^- \*\*(.+?)\*\* (.+?)(?: — .*)?$", section("#### Known token formats"), re.M
     )
     assert [label for label, _ in listed] == [label for label, _ in TOKEN_PATTERNS]
     for label, example in listed:
-        assert [hit.label for hit in find_known_tokens(example)] == [label], example
+        shown = "".join(re.findall(r"`([^`]+)`", example))
+        assert "…" in shown, f"{label}: the README must not print a whole token"
+        assert any(
+            token.startswith(shown.split("…")[0]) for token, kind in KNOWN_TOKENS if kind == label
+        ), f"{label}: {shown} does not start a token the rule reports"
 
 
 # --------------------------------------------------------------------------- demo

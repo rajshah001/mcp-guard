@@ -9,7 +9,7 @@ MCP004 = Rule(
     category="Secrets",
     title="Hardcoded cloud/SaaS token",
     description=(
-        "A known token format (AWS `AKIA...`, GitHub `ghp_...`, Slack `xoxb-...`, Stripe "
+        "A known token format (AWS `AKIA...`, GitHub tokens, Slack `xoxb-...`, Stripe "
         "`sk_live_...`, private key blocks, ...) is present in an MCP config or in server source."
     ),
     remediation=(

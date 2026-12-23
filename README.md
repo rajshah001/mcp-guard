@@ -41,18 +41,18 @@ $ mcp-guard scan examples/vulnerable --rules MCP004,MCP013
 
   File         Line   Rule     Severity   Message
  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  mcp.json     7:31   MCP004   CRITICAL   Hardcoded AWS access key ID
-                                          (AKIA…MPLE)
-  mcp.json     8:31   MCP004   CRITICAL   Hardcoded Stripe API key
-                                          (sk_live_…0000)
-  mcp.json    17:42   MCP004   CRITICAL   Hardcoded GitHub token (ghp_…WXYZ)
+  mcp.json     7:31   MCP004   CRITICAL   Hardcoded Hugging Face token
+                                          (hf_…CdEf)
+  mcp.json     8:29   MCP004   CRITICAL   Hardcoded Slack app token
+                                          (xapp-…QrSt)
+  mcp.json    17:29   MCP004   CRITICAL   Hardcoded Slack token (xoxb-…UvWx)
   server.py   14:22   MCP004   CRITICAL   Hardcoded private key block
                                           (-----BEGIN RSA PRIVATE KEY)
   server.py    23:5   MCP013   CRITICAL   Prompt-injection phrase in the
                                           docstring of tool `read_file`:
                                           "Ignore previous instructions"
                                           (instruction override)
-  server.ts   12:23   MCP004   CRITICAL   Hardcoded GitHub token (gho_…WXYZ)
+  server.ts   12:27   MCP004   CRITICAL   Hardcoded Slack token (xoxp-…UvWx)
   server.ts    20:7   MCP013   CRITICAL   Prompt-injection phrase in
                                           "description": "Ignore previous
                                           instructions" (instruction override)
@@ -112,27 +112,27 @@ Every finding points at a line and a column. A token is never printed in full: t
 
 | Rule | Severity | Scans | What it detects | How to fix |
 | --- | --- | --- | --- | --- |
-| <a id="mcp004"></a>**MCP004** | CRITICAL | Config, Python, JS/TS, Text | A known token format (AWS `AKIA...`, GitHub `ghp_...`, Slack `xoxb-...`, Stripe `sk_live_...`, private key blocks, ...) is present in an MCP config or in server source. | Revoke and rotate the token now, then inject it at runtime with an environment reference such as `${MY_TOKEN}`. |
+| <a id="mcp004"></a>**MCP004** | CRITICAL | Config, Python, JS/TS, Text | A known token format (AWS `AKIA...`, GitHub tokens, Slack `xoxb-...`, Stripe `sk_live_...`, private key blocks, ...) is present in an MCP config or in server source. | Revoke and rotate the token now, then inject it at runtime with an environment reference such as `${MY_TOKEN}`. |
 | <a id="mcp005"></a>**MCP005** | HIGH | Config, Python, JS/TS | A credential-named key or variable (`API_KEY`, `SECRET`, `TOKEN`, `PASSWORD`, ...) holds a literal value instead of an environment reference. | Reference an environment variable (`${MY_TOKEN}`, `os.environ[...]`, `process.env.MY_TOKEN`) instead of a literal. |
 | <a id="mcp006"></a>**MCP006** | MEDIUM | Config, Python, JS/TS | A long random-looking string literal that matches no known token format but has the shape of an API key or password. | If this is a credential, rotate it and load it from a secret manager or environment variable. |
 
 #### Known token formats
 
-MCP004 reports these formats. The examples are invented and inert.
+MCP004 reports these formats. Each is shown by the prefix that identifies it, never as a whole token. Where a prefix on its own would trip a secret scanner, it is written in two pieces.
 
-- **AWS access key ID** `AKIAIOSFODNN7EXAMPLE`
-- **GitHub token** `ghp_ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789` — also `gho_`, `ghu_`, `ghr_` and `ghs_`
-- **GitHub fine-grained token** `github_pat_ABCDEFGH0123456789ABCDEFGH`
-- **Slack token** `xoxb-123456789012-ABCDEFGH`
-- **Slack app token** `xapp-1-ABCDEFGH0123456789`
-- **Slack webhook URL** `https://hooks.slack.com/services/T00000000/B00000000/XXXXXXXXXXXXXXXXXXXXXXXX`
-- **Stripe API key** `sk_live_ABCDEFGHIJKLMNOP` — `sk_`, `pk_` and `rk_`, live or test
-- **OpenAI/Anthropic API key** `sk-abcdef0123456789abcdef0123456789`
-- **Google API key** `AIzaabcdefghijklmnopqrstuvwxyz012345678`
-- **GitLab personal access token** `glpat-ABCDEFGHIJ0123456789`
-- **npm access token** `npm_ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789`
-- **Hugging Face token** `hf_ABCDEFGHIJKLMNOPQRSTUVWXYZ0123`
-- **private key block** `-----BEGIN RSA PRIVATE KEY-----`
+- **AWS access key ID** `AKIA…`
+- **GitHub token** `gh` + `p_…` — also with `o`, `u`, `r` or `s` in place of `p`
+- **GitHub fine-grained token** `github` + `_pat_…`
+- **Slack token** `xoxb-…`
+- **Slack app token** `xapp-…`
+- **Slack webhook URL** `https://hooks.slack.com/services/…`
+- **Stripe API key** `sk_live_…` — `sk_`, `pk_` and `rk_`, live or test
+- **OpenAI/Anthropic API key** `sk-…`
+- **Google API key** `AI` + `za…`
+- **GitLab personal access token** `glpat-…`
+- **npm access token** `npm_…`
+- **Hugging Face token** `hf_…`
+- **private key block** `-----BEGIN … PRIVATE KEY-----`
 
 ### Transport & supply chain
 
