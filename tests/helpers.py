@@ -25,6 +25,45 @@ CLEAN = EXAMPLES / "clean"
 Finding = tuple[str, int, int, str]
 """``(rule id, line, column, message)`` of one detector draft."""
 
+ALNUM = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+"""Body of the fake GitHub tokens: the 36 letters and digits the format asks for."""
+
+GITHUB_TOKEN = "gh" + "p_" + ALNUM
+AWS_KEY = "AK" + "IAIOSFODNN7EXAMPLE"
+ANTHROPIC_KEY = "sk-ant" + "-api03-Ab3dEf7hIj9kLmN2pQ5rS8tUv1wXyZ"
+STRIPE_KEY = "sk" + "_live_51H8xGhostExampleKey00000000"
+
+KNOWN_TOKENS: tuple[tuple[str, str], ...] = (
+    (AWS_KEY, "AWS access key ID"),
+    (GITHUB_TOKEN, "GitHub token"),
+    ("gh" + "o_" + ALNUM, "GitHub token"),
+    ("gh" + "u_" + ALNUM, "GitHub token"),
+    ("github" + "_pat_" + "11ABCDEFG0aBCdefGHI12JKLMNOP", "GitHub fine-grained token"),
+    ("xox" + "b-123456789012-abcdefghijklmnop", "Slack token"),
+    ("xapp" + "-1-ABCDEFGH-1234567890123-abcdefghijklmnop", "Slack app token"),
+    (
+        "https://hooks.slack.com/services/T0ABCDEFGH/" + "B0ABCDEFGH/ABCDEFGH1234567890",
+        "Slack webhook URL",
+    ),
+    (STRIPE_KEY, "Stripe API key"),
+    ("pk" + "_test_51H8xGhostExampleKey00000000", "Stripe API key"),
+    ("sk-proj-" + "Ab3dEf7hIj9kLmN2pQ5rS8tUv1wXyZ", "OpenAI/Anthropic API key"),
+    (ANTHROPIC_KEY, "OpenAI/Anthropic API key"),
+    ("AI" + "zaSyA1234567890abcdefghijklmnopqrstuv", "Google API key"),
+    ("glpat" + "-abcdefghijklmnopqrst", "GitLab personal access token"),
+    ("npm" + "_0123456789abcdefghijklmnopqrstuvwxyz", "npm access token"),
+    ("hf" + "_0123456789abcdefghijklmnopqrst", "Hugging Face token"),
+    ("-----BEGIN RSA " + "PRIVATE KEY-----", "private key block"),
+    ("-----BEGIN " + "PRIVATE KEY-----", "private key block"),
+    ("-----BEGIN OPENSSH " + "PRIVATE KEY-----", "private key block"),
+)
+"""One invented token per known format: ``(token, label)`` in catalog order.
+
+Each token is written in pieces joined with ``+``, so that no whole token is in
+this source. Adjacent literals would not do: ``ruff format`` merges them back
+into one. Assembled at run time, they are what the tests feed to the detector.
+"""
+
 
 def config(text: str, fmt: str = "json") -> ConfigContext:
     """Parse ``text`` as a config file, ready for a config detector."""

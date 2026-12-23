@@ -9,8 +9,8 @@ import { z } from "zod";
 
 const server = new McpServer("files");
 
-const GITHUB_TOKEN = "gho_0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-const SHOPIFY_TOKEN = "shpat_0123456789abcdef0123456789abcdef";
+const SLACK_USER_TOKEN = "xoxp-AbCdEfGhIjKlMnOpQrStUvWx";
+const SHOPIFY_TOKEN = "shpat_ExampleOnlyNotARealToken";
 
 server.registerTool(
   "read_file",

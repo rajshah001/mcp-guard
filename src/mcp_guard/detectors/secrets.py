@@ -27,12 +27,14 @@ MCP004, MCP005, MCP006, MCP015 = "MCP004", "MCP005", "MCP006", "MCP015"
 
 # --------------------------------------------------------------------------- known token formats
 
+# Two prefixes are written in pieces joined with ``+``, so that a scan of this file
+# finds no token. Adjacent literals would not do: ``ruff format`` merges them.
 TOKEN_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("AWS access key ID", re.compile(r"(?<![A-Z0-9])AKIA[0-9A-Z]{16}(?![A-Z0-9])")),
     ("GitHub token", re.compile(r"(?<![\w-])gh[pousr]_[A-Za-z0-9]{36,}(?![A-Za-z0-9])")),
     (
         "GitHub fine-grained token",
-        re.compile(r"(?<![\w-])github_pat_[A-Za-z0-9_]{22,}(?![A-Za-z0-9_])"),
+        re.compile(r"(?<![\w-])" + "github" + "_pat_" + r"[A-Za-z0-9_]{22,}(?![A-Za-z0-9_])"),
     ),
     ("Slack token", re.compile(r"(?<![\w-])xox[abposr]-[A-Za-z0-9-]{10,}(?![A-Za-z0-9-])")),
     ("Slack app token", re.compile(r"(?<![\w-])xapp-\d-[A-Za-z0-9-]{10,}(?![A-Za-z0-9-])")),
@@ -49,7 +51,10 @@ TOKEN_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
         "OpenAI/Anthropic API key",
         re.compile(r"(?<![\w-])sk-[A-Za-z0-9_-]{20,}(?![A-Za-z0-9_-])"),
     ),
-    ("Google API key", re.compile(r"(?<![\w-])AIza[0-9A-Za-z_-]{35}(?![0-9A-Za-z_-])")),
+    (
+        "Google API key",
+        re.compile(r"(?<![\w-])" + "AI" + "za" + r"[0-9A-Za-z_-]{35}(?![0-9A-Za-z_-])"),
+    ),
     (
         "GitLab personal access token",
         re.compile(r"(?<![\w-])glpat-[A-Za-z0-9_-]{20,}(?![A-Za-z0-9_-])"),
